@@ -234,6 +234,28 @@ td .ops{display:flex;gap:6px;flex-wrap:wrap}
 .maint-banner{padding:10px 14px;border-radius:9px;background:#fef3c7;border:1px solid #fcd34d;
   color:#92400e;font-size:13px;font-weight:700;margin-bottom:14px;line-height:1.8}
 .maint-banner.dark{background:#fffbeb}
+/* 登录页滚动维护字幕 */
+.login-maint{border:1px solid #fcd34d;background:linear-gradient(90deg,#fffbeb,#fef3c7);
+  border-radius:9px;padding:10px 12px;margin:-8px 0 18px;color:#78350f;font-size:12px}
+.login-maint .lm-scroll{overflow:hidden;white-space:nowrap;font-weight:700;font-size:13px}
+.login-maint .lm-in{display:inline-block;white-space:nowrap;animation:lmScroll 20s linear infinite}
+@keyframes lmScroll{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
+.login-maint .lm-time{margin-top:6px;line-height:1.8;opacity:.95}
+.login-maint .lm-time b{color:#92400e}
+/* 登录页系统公告（隐藏发布人，统一署名「系统公告」） */
+.login-anns{border-top:1px dashed var(--line);margin-top:18px;padding-top:14px}
+.login-anns h3{font-size:13px;color:var(--navy-dark);margin-bottom:8px;display:flex;
+  align-items:center;gap:6px;justify-content:space-between}
+.login-anns .la-list{max-height:148px;overflow:auto}
+.login-anns .la-item{border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+  margin-bottom:7px;background:#fff;font-size:12px;line-height:1.7}
+.login-anns .la-item.force{background:var(--warn-bg);border-color:#fde68a}
+.login-anns .la-head{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:3px}
+.login-anns .la-head b{color:var(--navy-dark)}
+.login-anns .la-txt{white-space:pre-wrap;word-break:break-word}
+@media(max-width:600px){
+  .login-maint .lm-in{animation-duration:26s}
+}
 .log-item{border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:8px;background:#fff;font-size:13px}
 .log-item .lg-head{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:3px}
 .log-item .lg-act{font-weight:700;color:var(--navy-dark)}
@@ -350,7 +372,9 @@ pre.log{background:var(--gray);border:1px solid var(--line);border-radius:8px;pa
          成绩审核（班主任新增 / 修改 / 删除均提交管理员或年级主任审核，未通过前学生端显示「成绩正在审核中」）、
          系统维护（仅管理员：维护模式 / 存储概览 / 数据体检与一键修复 / 本地备份恢复 / 诊断包）、
          密码重置申请（学生申请 → 班主任 / 年级主任 / 管理员处理，学生端醒目提示与查询入口）、
-         系统日志（save 兜底 + 关键动作精细记录：登录退出、页面访问、数据变更、审核、账号、维护、导出、安全事件）
+         系统日志（save 兜底 + 关键动作精细记录：登录退出、页面访问、数据变更、审核、账号、维护、导出、安全事件）、
+         维护增强（设定自动关闭时间、到点自动恢复、管理人员登录开关、特定学生限时访问白名单）、
+         登录页滚动维护字幕与系统公告（公告隐藏发布人姓名，统一署名「系统公告」）
    代码分区：① 存储与常量 ② 通用工具 ③ 业务计算与权限 ④ 路由与框架
              ⑤ 页面渲染 ⑥ 批量导入 ⑦ 图表 ⑧ 启动与数据迁移
    ===================================================================== */
@@ -456,10 +480,125 @@ function saveSession(){ LS.set('session',session); }
 // 权限设置默认值：班主任默认不可查看其它选科的班级第一 / 年级第一，需管理员显式开启
 if(!DB.settings||typeof DB.settings!=='object') DB.settings={};
 if(typeof DB.settings.headOtherComboFirst!=='boolean') DB.settings.headOtherComboFirst=false;
+/* ---------- 维护模式数据结构 ----------
+   enabled          是否开启
+   message          维护提示语（登录页滚动字幕 / 全站提示条）
+   since / endAt    开启时间 / 自动关闭时间戳（endAt=null 表示手动关闭）
+   allowStaff       true=年级主任/班主任等管理人员仍可登录；false=仅管理员可登录
+   allowedStudents  [{studentId,username,name,expireAt}] 维护期间获准限时访问的学生白名单 */
+function defaultMaintenance(){
+  return {enabled:false,message:'系统正在维护，请稍后再试。',since:null,endAt:null,
+    allowStaff:true,allowedStudents:[]};
+}
 if(!DB.settings.maintenance||typeof DB.settings.maintenance!=='object')
-  DB.settings.maintenance={enabled:false,message:'系统正在维护，请稍后再试。',since:null};
-/** 维护模式：开启后学生无法登录 / 继续访问，管理角色仍可进入以便关闭 */
+  DB.settings.maintenance=defaultMaintenance();
+if(typeof DB.settings.maintenance.allowStaff!=='boolean') DB.settings.maintenance.allowStaff=true;
+if(!Array.isArray(DB.settings.maintenance.allowedStudents)) DB.settings.maintenance.allowedStudents=[];
+if(DB.settings.maintenance.endAt===undefined) DB.settings.maintenance.endAt=null;
 function maintenanceOn(){ return !!(DB.settings.maintenance&&DB.settings.maintenance.enabled); }
+/** 维护期间该角色/账号是否被拦截：管理员永远可进入以便关闭维护 */
+function maintenanceBlocked(role,userId){
+  if(!maintenanceOn()) return false;
+  const m=DB.settings.maintenance;
+  if(role==='admin') return false;
+  if(role==='leader'||role==='head') return !m.allowStaff;
+  if(role==='student'){
+    const w=(m.allowedStudents||[]).find(x=>x.studentId===userId);
+    return !w||!w.expireAt||Date.now()>=w.expireAt;
+  }
+  return false;
+}
+/** 当前会话在维护期间是否属于「限时访问学生」 */
+function limitedStudentSession(){
+  if(!session||session.role!=='student'||!maintenanceOn()) return null;
+  return (DB.settings.maintenance.allowedStudents||[]).find(x=>x.studentId===session.id)||null;
+}
+/** 到期自动关闭维护 + 清理过期的学生白名单；返回是否有配置变化 */
+function syncMaintenance(){
+  const m=DB.settings.maintenance;
+  if(!m||typeof m!=='object') return false;
+  let changed=false;
+  if(m.enabled&&m.endAt&&Date.now()>=m.endAt){
+    m.enabled=false;m.since=null;m.endAt=null;changed=true;
+    save('settings');
+    logAct('维护模式自动关闭','已到达设定的维护结束时间，系统自动恢复访问','维护');
+  }
+  if(m.enabled&&Array.isArray(m.allowedStudents)){
+    const before=m.allowedStudents.length;
+    m.allowedStudents=m.allowedStudents.filter(x=>x.expireAt&&Date.now()<x.expireAt);
+    if(m.allowedStudents.length!==before){
+      changed=true;save('settings');
+      logAct('清理限时访问名单',(before-m.allowedStudents.length)+' 名学生的维护期访问时限已到','维护');
+    }
+  }
+  return changed;
+}
+/** 剩余时间文本（用于登录页字幕与全站提示条，每秒刷新） */
+function maintRemainText(){
+  const m=DB.settings.maintenance;
+  if(!maintenanceOn()) return '';
+  const lim=limitedStudentSession();
+  const end=m.endAt?Math.min(m.endAt,lim?lim.expireAt:Infinity):(lim?lim.expireAt:null);
+  if(!end) return '结束时间：手动关闭前持续有效';
+  const left=Math.max(0,end-Date.now());
+  const h=Math.floor(left/3600000),mi=Math.floor(left%3600000/60000),s=Math.floor(left%60000/1000);
+  const pad=n=>String(n).padStart(2,'0');
+  return '剩余 '+pad(h)+':'+pad(mi)+':'+pad(s);
+}
+/** 维护时间说明（开始 / 预计结束 / 剩余） */
+function maintTimeText(){
+  const m=DB.settings.maintenance;
+  const fmt=t=>t?new Date(t).toLocaleString():'—';
+  return '开始：'+fmt(m.since)+' ｜ 预计结束：'+(m.endAt?fmt(m.endAt):'手动关闭')+
+    ' ｜ <b data-maint-cd>'+esc(maintRemainText())+'</b>';
+}
+/** 登录页滚动维护字幕；维护未开启时不显示 */
+function loginMaintenanceHtml(){
+  if(!maintenanceOn()) return '';
+  const m=DB.settings.maintenance;
+  const line='🛠 系统维护通知 · '+m.message+' · 维护时间：开始 '+
+    (m.since?new Date(m.since).toLocaleString():'—')+'，预计结束 '+
+    (m.endAt?new Date(m.endAt).toLocaleString():'手动关闭')+
+    ' · '+(m.allowStaff?'管理人员可登录':'仅管理员可登录')+' · '+
+    (m.allowedStudents||[]).length+' 名学生获准限时访问';
+  return '<div class="login-maint"><div class="lm-scroll"><div class="lm-in">'+
+    esc(line)+'　　'+esc(line)+'</div></div>'+
+    '<div class="lm-time">📅 维护时间段：'+maintTimeText()+'</div></div>';
+}
+/** 重绘登录页但保留用户已输入的用户名 / 密码 / 角色，避免定时刷新打断输入 */
+function refreshLoginPreserve(){
+  const u=$('l-user')?$('l-user').value:'',p=$('l-pwd')?$('l-pwd').value:'',
+    role=$('l-role')?$('l-role').value:'';
+  renderLogin();
+  if($('l-user')) $('l-user').value=u;
+  if($('l-pwd')) $('l-pwd').value=p;
+  if($('l-role')) $('l-role').value=role;
+}
+/** 每秒检查自动关闭 / 到期白名单，并刷新页面上的倒计时（不重绘表单） */
+function tickMaintenance(){
+  const before=maintenanceOn();
+  const changed=syncMaintenance();
+  document.querySelectorAll('[data-maint-cd]').forEach(el=>{ el.textContent=maintRemainText(); });
+  if(!changed) return;
+  if(before&&!maintenanceOn()){
+    // 维护结束：直接移除提示元素，登录页正在输入的内容保持不变
+    document.querySelectorAll('.maint-banner,.login-maint').forEach(el=>el.remove());
+  }else if(session&&maintenanceBlocked(session.role,session.id)){
+    route();   // 限时学生到期 / 管理人员权限被关闭 → 统一拦截
+  }else if(!session&&(location.hash==='#/login'||!location.hash)){
+    refreshLoginPreserve();   // 白名单 / 权限文案变化，刷新滚动字幕
+  }
+}
+/** datetime-local 与时间戳互转（按浏览器本地时区） */
+function toLocalInput(ts){
+  if(!ts) return '';
+  const d=new Date(ts),pad=n=>String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+function fromLocalInput(str){
+  if(!str) return null;
+  const t=new Date(str).getTime(); return Number.isFinite(t)?t:null;
+}
 
 /* ---------- ② 通用工具 ---------- */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -936,7 +1075,8 @@ function subjectsForStudent(stu,rec){
 function sortedAnnouncements(){
   return DB.announcements.slice().sort((a,b)=>b.createdAt-a.createdAt);
 }
-/** 公告只读展示块：所有登录角色首页 / 学生成绩页复用 */
+/** 公告只读展示块：所有登录角色首页 / 学生成绩页复用
+ *  对外统一署名「系统公告」，不显示管理员（发布人）姓名 */
 function announcementHtml(){
   const list=sortedAnnouncements();
   if(!list.length) return '';
@@ -944,11 +1084,26 @@ function announcementHtml(){
     '<div class="ann-item'+(a.force?' force':'')+'">'+
       '<div class="ann-head"><b>'+esc(a.title)+'</b>'+
         (a.force?'<span class="badge gold">必读</span>':'<span class="badge soft">公告</span>')+
-        '<span class="hint">'+esc(new Date(a.createdAt).toLocaleString())+' · '+esc(a.authorName||'管理员')+'</span></div>'+
+        '<span class="hint">'+esc(new Date(a.createdAt).toLocaleString())+' · 系统公告</span></div>'+
       '<div class="ann-body">'+esc(a.content).replace(/\n/g,'<br>')+'</div>'+
     '</div>').join('');
   return '<div class="card"><h2>📢 系统公告 <span class="tag">共 '+list.length+' 条'+
     (list.some(a=>a.force)?'，含强制展示公告':'')+'</span></h2>'+items+'</div>';
+}
+/** 登录页公告：展示管理员发布的公告内容，隐藏发布人，只显示「系统公告」 */
+function loginAnnouncementsHtml(){
+  const list=sortedAnnouncements();
+  if(!list.length) return '';
+  const items=list.map(a=>
+    '<div class="la-item'+(a.force?' force':'')+'">'+
+      '<div class="la-head"><b>'+esc(a.title)+'</b>'+
+        (a.force?'<span class="badge gold">必读</span>':'')+
+        '<span class="badge soft">系统公告</span>'+
+        '<span class="hint">'+esc(new Date(a.createdAt).toLocaleString())+'</span></div>'+
+      '<div class="la-txt">'+esc(a.content)+'</div>'+
+    '</div>').join('');
+  return '<div class="login-anns"><h3>📢 系统公告 <span class="hint" style="font-weight:400">共 '+list.length+' 条</span></h3>'+
+    '<div class="la-list">'+items+'</div></div>';
 }
 /** 强制公告：未读必弹，必须点「我已阅读」才能关闭；已读按用户+公告版本号记录 */
 function unreadForced(){
@@ -963,8 +1118,8 @@ async function showForcedAnnouncements(){
     await openModal({
       title:'📢 必读公告 · '+a.title, width:520, noCancel:true, okText:'我已阅读并确认',
       body:'<div class="ann-body" style="white-space:pre-wrap">'+esc(a.content)+'</div>'+
-        '<p class="hint" style="margin-top:12px">发布人：'+esc(a.authorName||'管理员')+
-        ' ｜ '+esc(new Date(a.createdAt).toLocaleString())+'</p>'+
+        '<p class="hint" style="margin-top:12px">发布：系统公告 ｜ '+
+        esc(new Date(a.createdAt).toLocaleString())+'</p>'+
         '<p class="hint">此公告由管理员设为强制展示，需确认已读后方可继续使用系统。</p>',
       onOk(){
         DB.annRead[session.id+'|'+a.id]=a.updatedAt||a.createdAt;
@@ -1512,7 +1667,11 @@ function shell(title,crumb,content,role){
   '</header>'+
   '<div class="wrap">'+
     (maintenanceOn()?'<div class="maint-banner">🛠 系统维护模式已开启 ｜ '+esc(DB.settings.maintenance.message||'请稍后再试')+
-      (role==='admin'?' ｜ <a href="#/maintenance">前往系统维护关闭 →</a>':'')+'</div>':'')+
+      (role==='admin'?' ｜ <a href="#/maintenance">前往系统维护关闭 →</a>':'')+
+      (function(){ const lim=limitedStudentSession();
+        return lim?'<br>⏳ 你获准在维护期间<b>限时查看</b>，可访问至 '+
+          esc(new Date(lim.expireAt).toLocaleString())+'（<b data-maint-cd>'+esc(maintRemainText())+'</b>）':''; })()+
+      '<br><span style="font-weight:500">📅 '+maintTimeText()+'</span></div>':'')+
     '<div class="crumb">当前位置：<b>'+esc(crumb)+'</b></div>'+
     '<div class="pagehead"><h1>'+esc(title)+'</h1></div>'+
     '<main>'+content+'</main>'+
@@ -1525,6 +1684,8 @@ let lastNavLog={key:'',at:0};
 function route(){
   chartInst&&(chartInst.destroy(),chartInst=null);
   let hash=location.hash||'#/login';
+  // 0) 到达设定结束时间 → 自动关闭维护模式；同时清理到期的学生限时访问名单
+  syncMaintenance();
   // 1) 未初始化管理员：强制进入初始化页
   if(!DB.admin){
     if(hash!=='#/init'){ setHash('#/init'); return; }
@@ -1532,9 +1693,10 @@ function route(){
   }
   // 2) 校验会话有效性（账号删除、管辖范围变更）
   validateSession();
-  // 3) 维护模式：学生账号被临时拦截，管理角色仍可进入以便关闭维护
-  if(maintenanceOn()&&session&&session.role==='student'){
-    logAct('维护模式拦截','学生 '+(session.name||session.username)+' 访问被维护模式拦截','维护');
+  // 3) 维护模式：管理员始终可进入；其它管理人员由开关决定；学生仅在白名单且未到期时可进入
+  if(session&&maintenanceBlocked(session.role,session.id)){
+    logAct('维护模式拦截',(ROLE_NAME[session.role]||session.role)+' '+
+      (session.name||session.username)+' 访问被维护模式拦截','维护');
     LS.del('session'); session=null;
     toast('系统维护中，请稍后再试','err'); setHash('#/login'); return;
   }
@@ -1624,9 +1786,11 @@ function renderInit(){
 }
 /** 登录页：用户名 + 密码 + 角色下拉（学校领导细分为年级主任 / 教务处主任） */
 function renderLogin(){
+  syncMaintenance();   // 若已到设定结束时间，先自动关闭维护再渲染登录页
   mount('<div class="auth-page"><div class="auth-card">'+
     '<div class="logo-big">绩</div><h1>桂林市第三中学成绩管理系统</h1>'+
     '<p class="sub">请选择与账号对应的角色登录</p>'+
+    loginMaintenanceHtml()+
     '<div class="field"><label>用户名</label><input id="l-user" autocomplete="off" placeholder="请输入用户名"></div>'+
     '<div class="field"><label>密码</label><input id="l-pwd" type="password" placeholder="请输入密码"></div>'+
     '<div class="field"><label>角色</label><select id="l-role">'+
@@ -1638,6 +1802,7 @@ function renderLogin(){
     '<div class="err" id="l-err"></div>'+
     '<button class="btn primary block" id="l-submit">登 录</button>'+
     '<button class="btn ghost block" id="l-forgot" style="margin-top:10px">忘记密码 / 申请重置</button>'+
+    loginAnnouncementsHtml()+
     '<div class="auth-foot">本系统为本地浏览器存储，清除浏览器缓存会丢失数据，建议管理员定期备份。</div>'+
   '</div></div>');
   const fail=(msg,role)=>{
@@ -1645,32 +1810,44 @@ function renderLogin(){
     $('l-err').textContent=msg;
   };
   const submit=()=>{
+    syncMaintenance();
     const u=val('l-user'),p=$('l-pwd').value,sel=val('l-role');
     if(!u||!p) return $('l-err').textContent='请输入用户名和密码';
     const [role,wantedTitle]=sel.split(':');
-    // 维护模式：学生暂停登录，管理角色仍可进入以便关闭维护
-    if(role==='student'&&maintenanceOn()){
-      logAct('维护模式拦截','学生 '+u+' 登录被维护模式拦截','维护');
-      return $('l-err').textContent=DB.settings.maintenance.message||'系统正在维护，请稍后再试。';
-    }
+    // 先校验账号密码再判断维护权限；管理员始终可登录，管理人员由开关决定，学生看白名单
+    let id='',title='',name='',clsId=null,grade='';
     if(role==='admin'){
       if(!DB.admin||DB.admin.username!==u||DB.admin.password!==p)
         return fail('管理员账号或密码错误（角色不匹配也无法登录）',sel);
-      session={role:'admin',username:u,id:'admin',name:u};
+      id='admin';name=u;
     }else if(role==='leader'||role==='head'){
       const s=DB.staff.find(x=>x.username===u&&x.password===p&&x.role===role&&
         (!wantedTitle||staffTitle(x)===wantedTitle));
       if(!s) return fail((wantedTitle||ROLE_NAME[role])+'账号或密码错误（角色不匹配也无法登录）',sel);
-      session={role,title:staffTitle(s),username:u,id:s.id,name:s.name,
-        classId:s.classId||null,grade:s.grade||''};
+      id=s.id;title=staffTitle(s);name=s.name;clsId=s.classId||null;grade=s.grade||'';
     }else{
       const s=DB.students.find(x=>x.username===u&&x.password===p);
       if(!s) return fail('学生账号或密码错误（角色不匹配也无法登录）',sel);
-      session={role:'student',username:u,id:s.id,name:s.name};
+      id=s.id;name=s.name;
     }
+    if(maintenanceBlocked(role,id)){
+      logAct('维护模式拦截',(wantedTitle||ROLE_NAME[role]||role)+' '+u+' 登录被维护模式拦截','维护');
+      const m=DB.settings.maintenance;
+      const expired=(m.allowedStudents||[]).some(x=>x.studentId===id);
+      return $('l-err').textContent=expired?'你的维护期间限时查看时间已结束，请稍后再试。':
+        (m.message||'系统正在维护，请稍后再试。');
+    }
+    if(role==='admin') session={role:'admin',username:u,id:'admin',name:u};
+    else if(role==='leader'||role==='head')
+      session={role,title,username:u,id,name,classId:clsId,grade:grade};
+    else session={role:'student',username:u,id,name};
     saveSession(); $('l-err').textContent='';
-    logAct('登录系统',(session.title||ROLE_NAME[session.role]||'用户')+' '+
-      (session.name||session.username)+' 登录成功','登录');
+    logAct('登录系统',(title||ROLE_NAME[role]||'用户')+' '+(name||u)+' 登录成功','登录');
+    if(maintenanceOn()&&role==='student'){
+      const lim=limitedStudentSession();
+      logAct('维护期间限时访问',name+'（'+u+'）在维护期间登录，可查看至 '+
+        (lim?new Date(lim.expireAt).toLocaleString():'—'),'维护');
+    }
     toast('登录成功','ok'); setHash(homeHash());
   };
   $('l-submit').onclick=submit;
@@ -4134,14 +4311,53 @@ function renderMaintenance(){
   const checkRows=issues.length?issues.map(i=>
     '<div class="check-row warn"><span>⚠ '+esc(i.label)+'</span><span><b>'+i.count+'</b> 处 · 可修复</span></div>').join('')
     :'<div class="check-row ok"><span>✅ 未发现异常数据，系统状态良好</span><span>0 处</span></div>';
+  const stuOpts='<option value="">请选择学生</option>'+DB.students.slice()
+    .sort((a,b)=>naturalCompare(gradeOf(a),gradeOf(b))||naturalCompare(classNameOf(a),classNameOf(b)))
+    .map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name+'（'+s.username+' · '+classLabel(DB.classes.find(c=>c.id===classIdOf(s))||null)+'）')+'</option>').join('');
+  const white=(m.allowedStudents||[]).slice().sort((a,b)=>naturalCompare(classNameOf(stuOf(a.studentId)||{}),classNameOf(stuOf(b.studentId)||{})));
+  const whiteRows=white.map(w=>{
+    const s=stuOf(w.studentId)||{};
+    const left=Math.max(0,w.expireAt-Date.now());
+    return '<tr><td><b>'+esc(w.name||s.name||'已删除学生')+'</b></td><td>'+esc(w.username||s.username||'—')+'</td>'+
+      '<td>'+esc(classNameOf(s))+'</td><td>'+esc(new Date(w.expireAt).toLocaleString())+'</td>'+
+      '<td>'+(left?Math.ceil(left/60000)+' 分钟':'已到期')+'</td>'+
+      '<td><button class="btn ghost sm" style="color:var(--danger)" data-mtdel="'+esc(w.studentId)+'">移除</button></td></tr>';
+  }).join('')||'<tr><td colspan="6" class="empty">暂无允许登录的学生</td></tr>';
   const content=
     '<div class="card"><h2>维护模式 <span class="tag">'+(maintenanceOn()?'已开启':'未开启')+'</span></h2>'+
-      '<p class="hint">开启后<b>学生账号无法登录 / 继续访问</b>，管理员与管理人员仍可进入系统；'+
-        '适用于数据整理、批量导入等场景。所有页面会显示维护提示条。</p>'+
+      '<p class="hint">开启后学生账号默认无法登录 / 继续访问；可设定<b>自动关闭时间</b>、'+
+        '是否允许其它管理人员登录，并单独允许部分学生<b>限时查看</b>。所有页面与登录页会显示维护提示。</p>'+
       '<label class="chk" style="margin-top:12px"><input type="checkbox" id="mt-on"'+(m.enabled?' checked':'')+'> 开启维护模式</label>'+
-      '<div class="field" style="margin-top:12px"><label>维护提示语</label>'+
+      '<div class="field" style="margin-top:12px"><label>维护提示语（登录页滚动字幕）</label>'+
         '<input id="mt-msg" value="'+esc(m.message||'')+'" placeholder="系统正在维护，请稍后再试。"></div>'+
+      '<div class="field" style="margin-top:12px"><label>自动关闭时间（到点自动结束维护；留空 = 手动关闭）</label>'+
+        '<input type="datetime-local" id="mt-end" value="'+esc(toLocalInput(m.endAt))+'"></div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">'+
+        '<button type="button" class="btn ghost sm" data-mtend="30">+30 分钟</button>'+
+        '<button type="button" class="btn ghost sm" data-mtend="60">+1 小时</button>'+
+        '<button type="button" class="btn ghost sm" data-mtend="120">+2 小时</button>'+
+        '<button type="button" class="btn ghost sm" data-mtend="0">不设时间（手动关闭）</button>'+
+      '</div>'+
+      '<label class="chk" style="margin-top:14px"><input type="checkbox" id="mt-staff"'+
+        (m.allowStaff?' checked':'')+'> 允许其它管理人员（年级主任 / 班主任 / 教务处主任）在维护期间登录</label>'+
+      '<p class="hint" style="margin-top:6px">关闭此项后，维护期间<b>仅管理员</b>可登录；管理员始终可进入以关闭维护。</p>'+
+      (maintenanceOn()?'<div class="review-bar" style="margin-top:12px">当前维护时间：'+maintTimeText()+'</div>':'')+
       '<button class="btn primary" id="mt-save" style="margin-top:12px">保存维护设置</button>'+
+    '</div>'+
+    '<div class="card"><h2>维护期间允许登录的学生 <span class="tag">限时查看 · '+white.length+' 人</span></h2>'+
+      '<p class="hint">被允许的学生可在维护期间登录查看本人信息，到达设定的查看时限后自动退出且无法再登录；'+
+        '未列入名单的学生仍按维护模式拦截。时限与全局自动关闭时间以较早者为准。</p>'+
+      '<div class="grid g3" style="margin-top:12px">'+
+        '<div class="field"><label>选择学生</label><select id="mt-stu">'+stuOpts+'</select></div>'+
+        '<div class="field"><label>允许查看时长</label><select id="mt-dur">'+
+          '<option value="15">15 分钟</option><option value="30" selected>30 分钟</option>'+
+          '<option value="60">1 小时</option><option value="120">2 小时</option>'+
+          '<option value="480">8 小时</option></select></div>'+
+        '<div class="field"><label>&nbsp;</label><button class="btn primary" id="mt-addstu">加入 / 延长时限</button></div>'+
+      '</div>'+
+      '<div class="table-scroll" style="margin-top:12px"><table><thead><tr>'+
+      '<th>学生</th><th>用户名</th><th>班级</th><th>允许查看至</th><th>剩余</th><th>操作</th>'+
+      '</tr></thead><tbody>'+whiteRows+'</tbody></table></div>'+
     '</div>'+
     '<div class="grid g2">'+
       '<div class="card"><h2>存储概览 <span class="tag">LocalStorage</span></h2>'+
@@ -4181,16 +4397,52 @@ function renderMaintenance(){
       '</div>'+
     '</div>';
   mount(page('系统维护','首页 / 系统维护',content));
+  document.querySelectorAll('[data-mtend]').forEach(b=>b.onclick=()=>{
+    const mins=Number(b.dataset.mtend);
+    $('mt-end').value=mins?toLocalInput(Date.now()+mins*60000):'';
+  });
   $('mt-save').onclick=()=>{
     const on=$('mt-on').checked,msg=val('mt-msg')||'系统正在维护，请稍后再试。';
-    const was=maintenanceOn();
+    const endAt=on?fromLocalInput($('mt-end').value):null;
+    if(on&&endAt&&endAt<=Date.now()) return toast('自动关闭时间必须晚于当前时间','err');
+    if(on&&$('mt-end').value&&!endAt) return toast('自动关闭时间格式不正确','err');
+    const prev=DB.settings.maintenance;
     DB.settings.maintenance={enabled:on,message:msg,
-      since:on?(DB.settings.maintenance.since||Date.now()):null};
+      since:on?(prev.since||Date.now()):null,
+      endAt:on?endAt:null,
+      allowStaff:$('mt-staff').checked,
+      allowedStudents:Array.isArray(prev.allowedStudents)?prev.allowedStudents:[]};
     save('settings');
-    logAct(on?'开启维护模式':'关闭维护模式','提示语：'+msg,'维护');
-    toast(on?'维护模式已开启，学生访问已被拦截':'维护模式已关闭','ok');
+    logAct(on?'开启维护模式':'关闭维护模式',
+      '提示语：'+msg+' ｜ 自动关闭：'+(endAt?new Date(endAt).toLocaleString():'手动关闭')+
+      ' ｜ 其它管理人员登录：'+($('mt-staff').checked?'允许':'禁止')+
+      ' ｜ 限时学生 '+DB.settings.maintenance.allowedStudents.length+' 人','维护');
+    toast(on?'维护模式已开启，登录页将显示滚动维护字幕':'维护模式已关闭','ok');
     renderMaintenance();
   };
+  $('mt-addstu').onclick=()=>{
+    const id=val('mt-stu');
+    if(!id) return toast('请选择学生','err');
+    const s=stuOf(id); if(!s) return toast('学生不存在','err');
+    const dur=Number(val('mt-dur'))||30,expireAt=Date.now()+dur*60000;
+    const arr=DB.settings.maintenance.allowedStudents||
+      (DB.settings.maintenance.allowedStudents=[]);
+    const exist=arr.find(x=>x.studentId===id);
+    if(exist) Object.assign(exist,{username:s.username,name:s.name,expireAt});
+    else arr.push({studentId:id,username:s.username,name:s.name,expireAt});
+    save('settings');
+    logAct('设置学生限时访问',s.name+'（'+s.username+'）可在维护期间查看至 '+
+      new Date(expireAt).toLocaleString(),'维护');
+    toast('已加入限时访问名单','ok'); renderMaintenance();
+  };
+  document.querySelectorAll('[data-mtdel]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.mtdel;
+    DB.settings.maintenance.allowedStudents=
+      (DB.settings.maintenance.allowedStudents||[]).filter(x=>x.studentId!==id);
+    save('settings');
+    logAct('移除学生限时访问','学生 '+id+' 的维护期访问许可已移除','维护');
+    toast('已移除','ok'); renderMaintenance();
+  });
   $('mt-recheck').onclick=()=>{ toast('体检完成','ok'); renderMaintenance(); };
   $('mt-repair').onclick=async()=>{
     const ok=await confirmDialog('一键修复异常数据',
@@ -4249,6 +4501,14 @@ function renderMaintenance(){
 }
 
 /* ----- 学生端：本人成绩（含排名与榜首姓名、关联评语） ----- */
+/** 学生首页：维护期间被允许限时登录时的醒目提示（含可查看截止时间与剩余时间） */
+function limitedStudentBannerHtml(){
+  const lim=limitedStudentSession(); if(!lim) return '';
+  return '<div class="review-bar" style="border-color:#f59e0b">⏳ <b>维护期间限时查看</b><br>'+
+    '管理员已允许你在维护期间临时查看本人信息，可查看至 <b>'+
+    esc(new Date(lim.expireAt).toLocaleString())+'</b>（<span data-maint-cd>'+
+    esc(maintRemainText())+'</span>）。<br>到达时限后将自动退出并无法继续登录，请提前做好记录。</div>';
+}
 /** 学生首页：密码已被重置且尚未查看时的醒目提示 */
 function pwdResetBannerHtml(stuId){
   const q=unreadPwdReset(stuId); if(!q) return '';
@@ -4341,6 +4601,7 @@ function renderStudentHome(){
     '<div class="txt">'+esc(c.content)+'</div></div>').join('');
   const content=clockCardHtml()+
     cheatAlertHtml(session.id)+
+    limitedStudentBannerHtml()+
     pwdResetBannerHtml(session.id)+
     '<div class="card" style="background:var(--navy-light);border-color:#c7d7f7">'+
       '<h2 style="margin-bottom:6px">'+esc(session.name||session.username)+' 同学，你好 👋</h2>'+
@@ -4617,8 +4878,13 @@ function migrate(){
   save('annRead');
   if(!DB.settings||typeof DB.settings!=='object') DB.settings={};
   if(typeof DB.settings.headOtherComboFirst!=='boolean') DB.settings.headOtherComboFirst=false;
+  // 旧版维护设置没有「自动关闭时间 / 管理人员开关 / 限时学生名单」：补齐默认值
   if(!DB.settings.maintenance||typeof DB.settings.maintenance!=='object')
-    DB.settings.maintenance={enabled:false,message:'系统正在维护，请稍后再试。',since:null};
+    DB.settings.maintenance=defaultMaintenance();
+  if(typeof DB.settings.maintenance.allowStaff!=='boolean') DB.settings.maintenance.allowStaff=true;
+  if(!Array.isArray(DB.settings.maintenance.allowedStudents)) DB.settings.maintenance.allowedStudents=[];
+  if(DB.settings.maintenance.endAt===undefined) DB.settings.maintenance.endAt=null;
+  syncMaintenance();   // 页面加载时若已过结束时间，立即自动关闭维护
   save('settings');
   if(DB.logs.length>LOG_LIMIT) DB.logs=DB.logs.slice(-LOG_LIMIT);
   LS.set('logs',DB.logs);
@@ -4627,6 +4893,11 @@ function migrate(){
 }
 migrate();
 route();
+// 每秒检查维护结束时间 / 学生限时到期，并刷新页面上的倒计时字幕
+setInterval(tickMaintenance,1000);
+// 浏览器在后台会节流定时器：重新可见 / 获得焦点时立即补检一次
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) tickMaintenance(); });
+window.addEventListener('focus',tickMaintenance);
 </script>
 </body>
 </html>
