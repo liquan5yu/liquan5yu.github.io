@@ -102,6 +102,55 @@ textarea.inp{resize:vertical;min-height:120px;line-height:1.7}
 .nav a{color:rgba(255,255,255,.82);padding:7px 12px;border-radius:7px;font-size:13px;font-weight:600}
 .nav a:hover{background:rgba(255,255,255,.12);color:#fff}
 .nav a.active{background:#fff;color:var(--navy)}
+/* ============ 二级菜单：一级=功能分类，二级=具体板块 ============ */
+.nav-cat-btn{background:transparent;border:1px solid transparent;color:rgba(255,255,255,.84);
+  padding:7px 12px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;
+  white-space:nowrap;font-family:inherit}
+.nav-cat-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+.nav-cat-btn.active{background:#fff;color:var(--navy)}
+.subnav{background:#fff;border-bottom:1px solid var(--line);padding:9px 20px;
+  display:flex;gap:8px;flex-wrap:wrap;align-items:center;box-shadow:0 2px 8px rgba(20,40,90,.05)}
+.subnav .sn-label{font-size:12px;color:var(--muted);font-weight:700;margin-right:2px}
+.sub-item{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:18px;
+  border:1px solid var(--line);background:var(--gray);color:var(--text);
+  font-size:12px;font-weight:600;white-space:nowrap}
+.sub-item:hover{border-color:var(--navy);color:var(--navy)}
+.sub-item.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.sub-item.active .badge{background:rgba(255,255,255,.24);color:#fff}
+.sub-item.closed{opacity:.62;background:#fff;border-style:dashed}
+.sub-item.closed .ban-mini{font-size:13px}
+.sub-item .badge{padding:1px 7px;font-size:10px}
+/* 板块未开放页 */
+.board-closed{text-align:center;padding:38px 20px}
+.ban-sign{width:72px;height:72px;border-radius:50%;border:6px solid var(--danger);
+  position:relative;margin:0 auto 20px;background:var(--danger-bg)}
+.ban-sign:after{content:'';position:absolute;left:50%;top:50%;width:132%;height:6px;
+  background:var(--danger);border-radius:3px;transform:translate(-50%,-50%) rotate(-45deg)}
+.board-closed h2{font-size:19px;color:var(--danger);margin-bottom:10px}
+.board-closed .bc-sub{font-size:13px;color:var(--muted);line-height:1.9;max-width:520px;margin:0 auto 18px}
+.board-closed .bc-ban{display:inline-flex;align-items:center;gap:8px;background:var(--danger-bg);
+  border:1px solid #fecaca;color:var(--danger);font-weight:800;font-size:14px;
+  padding:10px 18px;border-radius:9px;margin-bottom:18px}
+/* 板块开放管理 */
+.ba-group{margin-bottom:14px}
+.ba-group h3{font-size:13px;color:var(--navy-dark);margin-bottom:8px;display:flex;
+  align-items:center;gap:7px}
+.ba-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);
+  border-radius:8px;margin-bottom:6px;background:#fff;flex-wrap:wrap}
+.ba-row.off{background:#fef2f2;border-color:#fecaca}
+.ba-row .ba-name{font-weight:700;font-size:13px;min-width:140px}
+.ba-row .ba-roles{font-size:11px;color:var(--muted);flex:1;min-width:120px}
+.ba-row .ba-state{font-size:12px;font-weight:700}
+.ba-row select{font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.ba-exc{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px dashed var(--line);font-size:12px;flex-wrap:wrap}
+.ba-exc:last-child{border-bottom:none}
+@media(max-width:600px){
+  .nav{flex-wrap:nowrap;overflow-x:auto}
+  .nav-cat-btn{flex:0 0 auto}
+  .subnav{padding:9px 12px;flex-wrap:nowrap;overflow-x:auto}
+  .sub-item{flex:0 0 auto}
+  .ba-row .ba-name{min-width:0}
+}
 .userbox{display:flex;align-items:center;gap:9px;font-size:13px}
 .userbox .btn.ghost{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
 .wrap{max-width:1220px;margin:0 auto;padding:18px 20px 40px}
@@ -374,7 +423,9 @@ pre.log{background:var(--gray);border:1px solid var(--line);border-radius:8px;pa
          密码重置申请（学生申请 → 班主任 / 年级主任 / 管理员处理，学生端醒目提示与查询入口）、
          系统日志（save 兜底 + 关键动作精细记录：登录退出、页面访问、数据变更、审核、账号、维护、导出、安全事件）、
          维护增强（设定自动关闭时间、到点自动恢复、管理人员登录开关、特定学生限时访问白名单）、
-         登录页滚动维护字幕与系统公告（公告隐藏发布人姓名，统一署名「系统公告」）
+         登录页滚动维护字幕与系统公告（公告隐藏发布人姓名，统一署名「系统公告」）、
+         二级菜单（一级功能分类 + 二级具体板块）与板块开放管理（管理员可全局 / 按角色 / 按用户 /
+         对全部用户自定义开放状态，未开放显示 🚫 与「该板块未开放请联系管理员开放」）
    代码分区：① 存储与常量 ② 通用工具 ③ 业务计算与权限 ④ 路由与框架
              ⑤ 页面渲染 ⑥ 批量导入 ⑦ 图表 ⑧ 启动与数据迁移
    ===================================================================== */
@@ -480,6 +531,13 @@ function saveSession(){ LS.set('session',session); }
 // 权限设置默认值：班主任默认不可查看其它选科的班级第一 / 年级第一，需管理员显式开启
 if(!DB.settings||typeof DB.settings!=='object') DB.settings={};
 if(typeof DB.settings.headOtherComboFirst!=='boolean') DB.settings.headOtherComboFirst=false;
+/* 板块开放配置：global 关闭名单 / 按角色覆盖 / 按用户例外（值 open|closed，缺省=跟随全局） */
+function defaultBoardAccess(){ return {global:{},roles:{},users:{}}; }
+if(!DB.settings.boardAccess||typeof DB.settings.boardAccess!=='object')
+  DB.settings.boardAccess=defaultBoardAccess();
+if(!DB.settings.boardAccess.global||typeof DB.settings.boardAccess.global!=='object') DB.settings.boardAccess.global={};
+if(!DB.settings.boardAccess.roles||typeof DB.settings.boardAccess.roles!=='object') DB.settings.boardAccess.roles={};
+if(!DB.settings.boardAccess.users||typeof DB.settings.boardAccess.users!=='object') DB.settings.boardAccess.users={};
 /* ---------- 维护模式数据结构 ----------
    enabled          是否开启
    message          维护提示语（登录页滚动字幕 / 全站提示条）
@@ -656,7 +714,7 @@ function downloadJSON(filename,data){
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
-function mount(html){ $('app').innerHTML=html; startClock(); }
+function mount(html){ $('app').innerHTML=html; bindNav(); startClock(); }
 function setHash(h){ if(location.hash===h) route(); else location.hash=h; }
 function fmtNum(n){ return Number.isInteger(n)?String(n):n.toFixed(1); }
 function maxOf(sub){ return MAX_SCORE[sub]||150; }
@@ -1603,6 +1661,7 @@ const ROUTES={
   '#/data':             {auth:['admin'],                 render:renderAdminData,    crumb:'首页 / 数据管理',      title:'数据管理'},
   '#/logs':             {auth:['admin'],                 render:renderLogs,         crumb:'首页 / 系统日志',      title:'系统日志'},
   '#/maintenance':      {auth:['admin'],                 render:renderMaintenance,  crumb:'首页 / 系统维护',      title:'系统维护'},
+  '#/board-access':     {auth:['admin'],                 render:renderBoardAccess,  crumb:'首页 / 板块开放管理',  title:'板块开放管理'},
   '#/pwd-resets':       {auth:['admin','leader','head'],render:renderPwdResets,    crumb:'首页 / 密码重置申请',  title:'密码重置申请'},
   '#/exam-notices':     {auth:['admin','leader','head','student'],render:renderExamNotices,crumb:'首页 / 考试预告',  title:'考试预告'},
   '#/cheating':         {auth:['admin','leader','head'], render:renderCheating,    crumb:'首页 / 作弊违纪记录',  title:'作弊违纪记录'},
@@ -1615,41 +1674,140 @@ const ROUTES={
   '#/student/cheating': {auth:['student'],               render:renderStudentCheating,crumb:'首页 / 我的违纪记录',title:'我的违纪记录'},
   '#/student/pwd-reset':{auth:['student'],               render:renderStudentPwdReset,crumb:'首页 / 密码重置',   title:'密码重置'}
 };
-function navItems(role){
-  const sets={
-    admin:[['#/admin','总览'],['#/students','学生账号'],['#/scores','成绩管理'],['#/score-reviews','成绩审核'],['#/stats','统计分析'],
-           ['#/ranking','选科排名'],['#/subject-top','单科榜单'],['#/comments','评语管理'],
-           ['#/announcements','公告管理'],['#/exam-notices','考试预告'],['#/cheating','作弊记录'],
-           ['#/message-send','发送消息'],['#/honors','职称奖项'],
-           ['#/requests','查看申请'],['#/pwd-resets','密码重置申请'],['#/org','组织与人员'],
-           ['#/data','数据管理'],['#/logs','系统日志'],['#/maintenance','系统维护']],
-    leader:[['#/leader','总览'],['#/scores','成绩查看'],['#/score-reviews','成绩审核'],['#/stats','统计分析'],['#/ranking','选科排名'],
-            ['#/subject-top','单科榜单'],['#/comments','评语管理'],['#/announcements','公告查看'],
-            ['#/exam-notices','考试预告'],['#/cheating','作弊反馈'],
-            ['#/message-send','发送消息'],['#/honors','职称奖项'],['#/requests','查看申请'],
-            ['#/pwd-resets','密码重置申请']],
-    head:[['#/head','总览'],['#/head/report','班级成绩单'],['#/students','本班学生'],['#/scores','本班成绩'],['#/score-reviews','审核状态'],
-          ['#/stats','统计分析'],['#/ranking','选科排名'],['#/subject-top','单科榜单'],
-          ['#/comments','评语管理'],['#/announcements','公告查看'],['#/exam-notices','考试预告'],
-          ['#/cheating','作弊反馈'],['#/message-send','发送消息'],
-          ['#/honors','职称奖项'],['#/requests','申请审批'],['#/pwd-resets','密码重置申请']],
-    student:[['#/student','我的成绩'],['#/student/trend','总分趋势'],['#/student/comments','我的评语'],
-             ['#/messages','消息通知'],['#/student/honors','我的奖项'],['#/student/requests','成绩查看申请'],
-             ['#/exam-notices','考试预告'],['#/student/cheating','违纪记录'],['#/student/pwd-reset','密码重置']]
-  };
-  return (sets[role]||[]).map(([h,t])=>{
-    const unread=(h==='#/messages')?unreadMessageCount():0;
-    const cheatN=(h==='#/student/cheating'&&session&&session.role==='student')?confirmedCheating(session.id).length:0;
-    const rvN=(h==='#/score-reviews'&&session&&canReviewScore())?pendingReviewCount():0;
-    const prN=(h==='#/pwd-resets'&&session)?pendingPwdResetCount():0;
-    const prU=(h==='#/student/pwd-reset'&&session&&session.role==='student'&&unreadPwdReset(session.id))?1:0;
-    return '<a href="'+h+'" class="'+(location.hash===h?'active':'')+'">'+t+
-      (unread?' <span class="badge gold">'+unread+'</span>':'')+
-      (cheatN?' <span class="badge cheat">'+cheatN+'</span>':'')+
-      (rvN?' <span class="badge pending">'+rvN+'</span>':'')+
-      (prN?' <span class="badge pending">'+prN+'</span>':'')+
-      (prU?' <span class="badge gold">新密码</span>':'')+'</a>';
-  }).join('');
+/* ================= 功能板块分类 + 二级菜单 + 开放状态 =================
+   一级导航 = 功能分类，二级导航 = 具体板块（分类下的所有板块平铺在二级条）。
+   开放状态三层：全局 → 按角色覆盖 → 按用户例外；优先级 用户 > 角色 > 全局。
+   '#/board-access'（板块开放管理）始终开放，避免管理员把系统入口锁死。 */
+const BOARD_CATS=[
+  {id:'overview',name:'总览',icon:'🏠'},
+  {id:'score',   name:'成绩业务',icon:'📊'},
+  {id:'org',     name:'组织与账号',icon:'🏫'},
+  {id:'info',    name:'信息发布',icon:'📢'},
+  {id:'apply',   name:'申请与记录',icon:'📝'},
+  {id:'system',  name:'系统管理',icon:'⚙️'}
+];
+const BOARD_DEFS=[
+  ['#/admin','overview','总览'],
+  ['#/leader','overview','总览'],
+  ['#/head','overview','总览'],
+  ['#/student','overview','我的成绩'],
+  ['#/student/trend','overview','总分趋势'],
+  ['#/scores','score','成绩管理',{leader:'成绩查看',head:'本班成绩'}],
+  ['#/score-reviews','score','成绩审核',{head:'审核状态'}],
+  ['#/stats','score','统计分析'],
+  ['#/ranking','score','选科排名'],
+  ['#/subject-top','score','单科榜单'],
+  ['#/head/report','score','班级排名成绩单'],
+  ['#/students','org','学生账号',{head:'本班学生'}],
+  ['#/org','org','组织与人员'],
+  ['#/announcements','info','公告管理',{leader:'公告查看',head:'公告查看'}],
+  ['#/exam-notices','info','考试预告'],
+  ['#/message-send','info','发送消息'],
+  ['#/messages','info','消息通知'],
+  ['#/comments','info','评语管理'],
+  ['#/student/comments','info','我的评语'],
+  ['#/requests','apply','成绩查看申请',{head:'申请审批'}],
+  ['#/student/requests','apply','成绩查看申请'],
+  ['#/pwd-resets','apply','密码重置申请'],
+  ['#/student/pwd-reset','apply','密码重置'],
+  ['#/honors','apply','职称奖项'],
+  ['#/student/honors','apply','我的奖项'],
+  ['#/cheating','apply','作弊记录',{leader:'作弊反馈',head:'作弊反馈'}],
+  ['#/student/cheating','apply','违纪记录'],
+  ['#/data','system','数据管理'],
+  ['#/logs','system','系统日志'],
+  ['#/maintenance','system','系统维护'],
+  ['#/board-access','system','板块开放管理']
+];
+const BOARDS=BOARD_DEFS.map(([hash,cat,name,by])=>({
+  hash,cat,name,by:by||{},roles:(ROUTES[hash]||{}).auth||[]
+}));
+const BOARD_BY_HASH={}; BOARDS.forEach(b=>{ BOARD_BY_HASH[b.hash]=b; });
+/** 当前角色可见的板块（含已关闭的，菜单里会显示禁止图标） */
+function boardsForRole(role){
+  return BOARDS.filter(b=>b.roles.includes(role));
+}
+function boardName(b,role){ return b.by[role]||b.name; }
+/** 板块是否对指定用户开放：用户例外 > 角色例外 > 全局；缺省全局开放 */
+function boardOpen(hash,role,userId){
+  if(hash==='#/board-access') return true;      // 系统入口永不关闭
+  const ba=DB.settings.boardAccess||defaultBoardAccess();
+  const u=userId&&ba.users&&ba.users[userId]?ba.users[userId][hash]:null;
+  if(u) return u==='open';
+  const r=role&&ba.roles&&ba.roles[role]?ba.roles[role][hash]:null;
+  if(r) return r==='open';
+  return !(ba.global&&ba.global[hash]===false);
+}
+/** 二级菜单项角标：沿用消息 / 作弊 / 待审核 / 密码重置等动态数量 */
+function boardBadge(hash){
+  const unread=(hash==='#/messages')?unreadMessageCount():0;
+  const cheatN=(hash==='#/student/cheating'&&session&&session.role==='student')?confirmedCheating(session.id).length:0;
+  const rvN=(hash==='#/score-reviews'&&session&&canReviewScore())?pendingReviewCount():0;
+  const prN=(hash==='#/pwd-resets'&&session)?pendingPwdResetCount():0;
+  const prU=(hash==='#/student/pwd-reset'&&session&&session.role==='student'&&unreadPwdReset(session.id))?1:0;
+  return (unread?' <span class="badge gold">'+unread+'</span>':'')+
+    (cheatN?' <span class="badge cheat">'+cheatN+'</span>':'')+
+    (rvN?' <span class="badge pending">'+rvN+'</span>':'')+
+    (prN?' <span class="badge pending">'+prN+'</span>':'')+
+    (prU?' <span class="badge gold">新密码</span>':'');
+}
+/** 当前页面所属分类；不在任何板块时默认展开第一个有内容的分类 */
+function currentCatId(role){
+  const b=BOARD_BY_HASH[location.hash];
+  if(b&&b.roles.includes(role)) return b.cat;
+  const first=BOARD_CATS.find(c=>boardsForRole(role).some(x=>x.cat===c.id));
+  return first?first.id:'';
+}
+/** 一级导航：功能分类按钮 */
+function navHtml(role){
+  const cur=currentCatId(role);
+  return BOARD_CATS.filter(c=>boardsForRole(role).some(b=>b.cat===c.id)).map(c=>
+    '<button type="button" class="nav-cat-btn'+(c.id===cur?' active':'')+'" data-cat="'+c.id+'">'+
+    c.icon+' '+c.name+' ▾</button>').join('');
+}
+/** 二级导航：某分类下的全部板块，未开放的带禁止图标且置灰 */
+function subnavHtml(role,catId){
+  const cat=BOARD_CATS.find(c=>c.id===catId);
+  const list=boardsForRole(role).filter(b=>b.cat===catId);
+  if(!cat||!list.length) return '<span class="hint">该分类暂无可用板块</span>';
+  return '<span class="sn-label">'+cat.icon+' '+esc(cat.name)+'：</span>'+
+    list.map(b=>{
+      const open=boardOpen(b.hash,role,session?session.id:'');
+      return '<a href="'+b.hash+'" class="sub-item'+(location.hash===b.hash?' active':'')+
+        (open?'':' closed')+'">'+(open?'':'<span class="ban-mini">🚫</span>')+
+        esc(boardName(b,role))+boardBadge(b.hash)+(open?'':'<span class="badge soft">未开放</span>')+'</a>';
+    }).join('');
+}
+/** 点击一级分类只切换二级条，不重绘整页（避免打断正在填写的表单） */
+function bindNav(){
+  document.querySelectorAll('.nav-cat-btn').forEach(btn=>{
+    btn.onclick=()=>{
+      document.querySelectorAll('.nav-cat-btn').forEach(x=>x.classList.toggle('active',x===btn));
+      const box=$('subnav');
+      if(box) box.innerHTML=subnavHtml(session.role,btn.dataset.cat);
+    };
+  });
+}
+/** 局部刷新二级菜单（角标 / 开放状态），不重绘整页 */
+function refreshSubnav(){
+  const box=$('subnav'); if(!box||!session)return;
+  const active=document.querySelector('.nav-cat-btn.active');
+  box.innerHTML=subnavHtml(session.role,active?active.dataset.cat:currentCatId(session.role));
+}
+/** 板块未开放提示页：禁止图标 + 规定文案（所有用户统一） */
+function renderBoardClosed(board){
+  const isAdmin=session&&session.role==='admin';
+  const content='<div class="card board-closed"><div class="ban-sign"></div>'+
+    '<div class="bc-ban">🚫 该板块未开放请联系管理员开放</div>'+
+    '<h2>'+esc(boardName(board,session.role))+' · 暂不可访问</h2>'+
+    '<p class="bc-sub">该板块当前由管理员设置为关闭状态，'+
+      (isAdmin?'你可在「系统管理 → 板块开放管理」中重新开启；':
+        '请联系管理员开放后再使用；')+
+      '其它已开放板块仍可正常使用。</p>'+
+    (isAdmin?'<a class="btn primary" href="#/board-access">前往板块开放管理 →</a>':
+      '<a class="btn ghost" href="'+homeHash()+'">返回我的首页</a>')+
+  '</div>';
+  mount(page(boardName(board,session.role),'首页 / '+boardName(board,session.role),content));
 }
 /** 页面外壳：导航栏 + 角色标识 + 面包屑 */
 function shell(title,crumb,content,role){
@@ -1659,12 +1817,13 @@ function shell(title,crumb,content,role){
   return ''+
   '<header class="topbar">'+
     '<div class="brand"><span class="logo">绩</span><div><strong>桂林市第三中学成绩管理系统</strong></div></div>'+
-    '<nav class="nav">'+navItems(role)+'</nav>'+
+    '<nav class="nav">'+navHtml(role)+'</nav>'+
     '<div class="userbox"><span class="clock-chip"><b data-clock-time>--:--:--</b><small data-clock-date>--</small></span>'+
       '<span class="badge '+badgeCls+'">'+badgeTxt+'</span>'+
       '<span>'+esc(session?(session.name||session.username):'')+'</span>'+
       '<button class="btn ghost sm" data-act="logout">退出登录</button></div>'+
   '</header>'+
+  '<div class="subnav" id="subnav">'+subnavHtml(role,currentCatId(role))+'</div>'+
   '<div class="wrap">'+
     (maintenanceOn()?'<div class="maint-banner">🛠 系统维护模式已开启 ｜ '+esc(DB.settings.maintenance.message||'请稍后再试')+
       (role==='admin'?' ｜ <a href="#/maintenance">前往系统维护关闭 →</a>':'')+
@@ -1711,6 +1870,13 @@ function route(){
     return;
   }
   if(hash==='#/login'&&session){ setHash(homeHash()); return; }
+  // 板块开放状态：全局 / 按角色 / 按用户三层判断，未开放统一显示禁止提示页
+  const board=BOARD_BY_HASH[hash];
+  if(board&&session&&!boardOpen(hash,session.role,session.id)){
+    logAct('访问未开放板块',(session.title||ROLE_NAME[session.role]||'用户')+' '+
+      (session.name||session.username)+' 尝试进入「'+boardName(board,session.role)+'」','维护');
+    renderBoardClosed(board); return;
+  }
   r.render();
   // 页面访问留痕：同一用户同一页面 3 秒内不重复，避免跳转递归刷屏
   if(session&&hash!=='#/login'){
@@ -1910,6 +2076,7 @@ function renderAdminHome(){
       infoStat('作弊记录',cheatConfirmed)+infoStat('待接收反馈',cheatPending)+
       infoStat('待审核成绩',pendingReviewCount())+
       infoStat('待处理密码重置',pendingPwdResetCount())+infoStat('系统日志',DB.logs.length)+
+      infoStat('已关闭板块',Object.values((DB.settings.boardAccess||{}).global||{}).filter(v=>v===false).length)+
     '</div>'+
     '<div class="card"><h2>快捷操作 <span class="tag">管理员面板</span></h2>'+
       '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
@@ -1930,6 +2097,7 @@ function renderAdminHome(){
         '<a class="btn ghost" href="#/data">导出备份</a>'+
         '<a class="btn ghost" href="#/logs">系统日志</a>'+
         '<a class="btn primary" href="#/maintenance">系统维护</a>'+
+        '<a class="btn primary" href="#/board-access">板块开放管理</a>'+
       '</div></div>'+
     '<div class="grid g2">'+
       '<div class="card"><h2>待办与提醒</h2>'+
@@ -1937,6 +2105,9 @@ function renderAdminHome(){
         '<div class="notice-line"><span>⏳ 待审核成绩提交</span><span><b>'+pendingReviewCount()+'</b> 项 · <a href="#/score-reviews">去审核</a></span></div>'+
         '<div class="notice-line"><span>🔑 待处理密码重置申请</span><span><b>'+pendingPwdResetCount()+'</b> 条 · <a href="#/pwd-resets">去处理</a></span></div>'+
         '<div class="notice-line"><span>🛠 系统维护模式</span><span><b>'+(maintenanceOn()?'已开启':'未开启')+'</b> · <a href="#/maintenance">去设置</a></span></div>'+
+        '<div class="notice-line"><span>🚫 已关闭功能板块</span><span><b>'+
+          Object.values((DB.settings.boardAccess||{}).global||{}).filter(v=>v===false).length+
+          '</b> 个 · <a href="#/board-access">去管理</a></span></div>'+
         '<div class="notice-line"><span>📢 强制展示公告</span><span><b>'+forced+'</b> 条 · <a href="#/announcements">去管理</a></span></div>'+
         '<div class="notice-line"><span>⚠ 待接收作弊反馈</span><span><b>'+cheatPending+'</b> 条 · <a href="#/cheating">去处理</a></span></div>'+
         '<div class="notice-line"><span>👤 未分班学生</span><span><b>'+unclassified+'</b> 人 · <a href="#/students">去处理</a></span></div>'+
@@ -3762,7 +3933,7 @@ function renderStudentMessages(){
   // 标记为已读（本次渲染仍保留"新"标记，下次进入不再显示）
   let changed=false;
   list.forEach(m=>{ if(isNew(m)){ if(!Array.isArray(m.readBy))m.readBy=[]; m.readBy.push(session.id); changed=true; } });
-  if(changed){ save('messages'); const nav=document.querySelector('.nav'); if(nav)nav.innerHTML=navItems(session.role); }
+  if(changed){ save('messages'); refreshSubnav(); }
   $('mm-read').onclick=()=>{ toast('已全部标为已读','ok'); renderStudentMessages(); };
 }
 
@@ -4300,6 +4471,198 @@ function renderLogs(){
   refresh();
 }
 
+/* ----- 管理员：功能板块开放管理（全局 / 按角色 / 按用户 / 对全部用户批量） ----- */
+/** 系统内全部用户：管理员 + 管理人员 + 学生，供管理员对任意用户单独设置 */
+function allUserOptions(){
+  const out=[];
+  if(DB.admin) out.push({id:'admin',role:'admin',name:DB.admin.username,
+    label:'管理员 · '+DB.admin.username});
+  DB.staff.forEach(s=>out.push({id:s.id,role:s.role,name:s.name,
+    label:(s.title||ROLE_NAME[s.role]||'管理人员')+' · '+s.name+'（'+s.username+'）'}));
+  DB.students.forEach(s=>out.push({id:s.id,role:'student',name:s.name,
+    label:'学生 · '+s.name+'（'+s.username+' · '+classNameOf(s)+'）'}));
+  return out;
+}
+function baSave(desc){
+  save('settings'); logAct('板块开放设置',desc,'维护');
+}
+let baRoleSel='admin',baUserSel='';
+function renderBoardAccess(){
+  const ba=DB.settings.boardAccess||defaultBoardAccess();
+  const users=allUserOptions();
+  if(!users.some(u=>u.id===baUserSel)) baUserSel=users.length?users[0].id:'';
+  const roles=[['admin','管理员'],['leader','学校领导 / 年级主任 / 教务处主任'],
+    ['head','班主任'],['student','学生']];
+  const roleLabel=Object.fromEntries(roles);
+  const closedCount=Object.values(ba.global||{}).filter(v=>v===false).length;
+  const roleExc=Object.values(ba.roles||{}).reduce((n,o)=>n+Object.keys(o||{}).length,0);
+  const userExc=Object.values(ba.users||{}).reduce((n,o)=>n+Object.keys(o||{}).length,0);
+  const baState=v=>v==='closed'?'单独关闭':v==='open'?'单独开放':'跟随全局';
+
+  // ① 全局开关（按分类分组）
+  const globalHtml=BOARD_CATS.map(c=>{
+    const list=BOARDS.filter(b=>b.cat===c.id);
+    if(!list.length) return '';
+    return '<div class="ba-group"><h3>'+c.icon+' '+esc(c.name)+' <span class="hint" style="font-weight:400">'+list.length+' 个板块</span></h3>'+
+      list.map(b=>{
+        if(b.hash==='#/board-access')
+          return '<div class="ba-row"><span class="ba-name">⚙️ '+esc(b.name)+'</span>'+
+            '<span class="ba-roles">适用：管理员</span><span class="ba-state" style="color:var(--ok)">系统入口 · 始终开放</span></div>';
+        const open=!(ba.global[b.hash]===false);
+        return '<div class="ba-row'+(open?'':' off')+'">'+
+          '<span class="ba-name">'+(open?'':'🚫 ')+esc(b.name)+'</span>'+
+          '<span class="ba-roles">适用：'+esc(b.roles.map(r=>ROLE_NAME[r]||r).join(' / '))+'</span>'+
+          '<label class="chk" style="margin:0"><input type="checkbox" data-ba-global="'+esc(b.hash)+'"'+
+            (open?' checked':'')+'> 开放</label>'+
+          '<span class="ba-state" style="color:'+(open?'var(--ok)':'var(--danger)')+'">'+
+            (open?'已开放':'未开放')+'</span></div>';
+      }).join('')+'</div>';
+  }).join('');
+
+  // ② 按角色三态
+  const roleBoards=boardsForRole(baRoleSel);
+  const roleRows=roleBoards.filter(b=>b.hash!=='#/board-access').map(b=>{
+    const v=(ba.roles[baRoleSel]||{})[b.hash]||'';
+    return '<div class="ba-row'+(v==='closed'?' off':'')+'">'+
+      '<span class="ba-name">'+esc(boardName(b,baRoleSel))+'</span>'+
+      '<span class="ba-roles">'+(ba.global[b.hash]===false?'全局：未开放':'全局：已开放')+'</span>'+
+      baTriSelect('role',baRoleSel,b.hash,v)+'</div>';
+  }).join('');
+
+  // ③ 按用户三态
+  const curUser=users.find(u=>u.id===baUserSel);
+  const userBoards=curUser?boardsForRole(curUser.role).filter(b=>b.hash!=='#/board-access'):[];
+  const userRows=userBoards.map(b=>{
+    const v=(ba.users[baUserSel]||{})[b.hash]||'';
+    const roleV=(ba.roles[curUser.role]||{})[b.hash]||'';
+    const eff=v?baState(v):(roleV?'角色：'+baState(roleV):
+      (ba.global[b.hash]===false?'全局：未开放':'全局：已开放'));
+    return '<div class="ba-row'+(v==='closed'?' off':'')+'">'+
+      '<span class="ba-name">'+esc(boardName(b,curUser.role))+'</span>'+
+      '<span class="ba-roles">当前生效：'+esc(eff)+'</span>'+
+      baTriSelect('user',baUserSel,b.hash,v)+'</div>';
+  }).join('')||'<div class="empty">该用户暂无可设置板块</div>';
+
+  // ④ 已有用户例外列表
+  const excRows=Object.keys(ba.users||{}).map(uid=>{
+    const o=ba.users[uid]||{},keys=Object.keys(o);
+    if(!keys.length) return '';
+    const u=users.find(x=>x.id===uid);
+    return '<div class="ba-exc"><b>'+esc(u?u.label:uid)+'</b>'+
+      '<span class="hint">'+keys.map(h=>{
+        const b=BOARD_BY_HASH[h];
+        return esc(b?b.name:h)+'：'+esc(baState(o[h]));
+      }).join('；')+'</span>'+
+      '<button class="btn ghost sm" data-ba-clearuser="'+esc(uid)+'">清除该用户设置</button></div>';
+  }).filter(Boolean).join('')||'<div class="hint">暂无用户单独设置</div>';
+
+  const allHashOpts=BOARDS.filter(b=>b.hash!=='#/board-access').map(b=>
+    '<option value="'+esc(b.hash)+'">'+esc(b.name)+'</option>').join('');
+  const content=
+    '<div class="stat-grid">'+
+      infoStat('功能板块',BOARDS.length)+infoStat('全局已关闭',closedCount)+
+      infoStat('角色单独设置',roleExc)+infoStat('用户单独设置',userExc)+
+    '</div>'+
+    '<div class="card"><h2>说明</h2><p class="hint">'+
+      '全局开关对<b>所有用户（含管理员本人）</b>生效；也可按角色覆盖、对任意用户单独设置，'+
+      '优先级：<b>用户单独设置 &gt; 角色设置 &gt; 全局开关</b>。未开放的板块在二级菜单显示 🚫 禁止图标，'+
+      '点击后统一提示「该板块未开放请联系管理员开放」。<br>'+
+      '「板块开放管理」属于系统入口，始终开放，避免管理员被锁在系统外。</p></div>'+
+    '<div class="card"><h2>全局开放状态 <span class="tag">按功能分类</span></h2>'+
+      '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px">'+
+        '<button class="btn primary sm" id="ba-allopen">全部开放</button>'+
+        '<button class="btn danger sm" id="ba-allclose">全部关闭</button>'+
+      '</div>'+globalHtml+'</div>'+
+    '<div class="grid g2">'+
+      '<div class="card"><h2>按角色单独设置</h2>'+
+        '<div class="field"><label>选择角色</label><select id="ba-role">'+
+          roles.map(([r,l])=>'<option value="'+r+'"'+(r===baRoleSel?' selected':'')+'>'+esc(l)+'</option>').join('')+
+        '</select></div>'+
+        '<p class="hint" style="margin:8px 0">选择「跟随全局」即可清除该角色的单独设置。</p>'+
+        roleRows+'</div>'+
+      '<div class="card"><h2>按用户单独设置 <span class="tag">可操作全部用户</span></h2>'+
+        '<div class="field"><label>选择用户（全部学生 / 管理人员 / 管理员）</label>'+
+          '<select id="ba-user">'+users.map(u=>
+            '<option value="'+esc(u.id)+'"'+(u.id===baUserSel?' selected':'')+'>'+esc(u.label)+'</option>').join('')+
+          '</select></div>'+
+        '<p class="hint" style="margin:8px 0">可对任意用户单独开放或关闭板块，不受全局与角色设置限制。</p>'+
+        userRows+'</div>'+
+    '</div>'+
+    '<div class="grid g2">'+
+      '<div class="card"><h2>对所有用户批量操作</h2>'+
+        '<p class="hint">一次为<b>全部用户</b>设置某个板块的单独开放状态（写入用户级例外）。</p>'+
+        '<div class="field" style="margin-top:12px"><label>功能板块</label>'+
+          '<select id="ba-batch-hash">'+allHashOpts+'</select></div>'+
+        '<div style="display:flex;gap:9px;flex-wrap:wrap">'+
+          '<button class="btn primary sm" data-ba-batch="open">全部用户开放</button>'+
+          '<button class="btn danger sm" data-ba-batch="closed">全部用户关闭</button>'+
+          '<button class="btn ghost sm" data-ba-batch="clear">清除全部用户对该板块的设置</button>'+
+        '</div></div>'+
+      '<div class="card"><h2>已有用户单独设置 <span class="tag">可清除</span></h2>'+excRows+'</div>'+
+    '</div>';
+  mount(page('板块开放管理','首页 / 板块开放管理',content));
+
+  document.querySelectorAll('[data-ba-global]').forEach(cb=>cb.onchange=()=>{
+    const h=cb.dataset.baGlobal;
+    if(cb.checked) delete ba.global[h]; else ba.global[h]=false;
+    baSave((cb.checked?'开放':'关闭')+'板块「'+(BOARD_BY_HASH[h]||{}).name+'」（全局）');
+    toast(cb.checked?'板块已开放':'板块已关闭','ok'); renderBoardAccess();
+  });
+  $('ba-allopen').onclick=async()=>{
+    const ok=await confirmDialog('全部开放','将开放除系统入口外的全部功能板块，并清除所有角色 / 用户单独设置。','确认开放');
+    if(!ok)return;
+    DB.settings.boardAccess=defaultBoardAccess();
+    baSave('一键开放全部板块并清除所有单独设置');
+    toast('全部板块已开放','ok'); renderBoardAccess();
+  };
+  $('ba-allclose').onclick=async()=>{
+    const ok=await confirmDialog('全部关闭',
+      '将关闭除「板块开放管理」外的全部功能板块（含管理员总览），所有用户访问时都会看到未开放提示。<br>'+
+      '可随时回到本页重新开放，是否继续？','确认关闭');
+    if(!ok)return;
+    BOARDS.forEach(b=>{ if(b.hash!=='#/board-access') ba.global[b.hash]=false; });
+    ba.roles={};ba.users={};
+    baSave('一键关闭全部板块');
+    toast('全部板块已关闭','ok'); renderBoardAccess();
+  };
+  $('ba-role').onchange=e=>{ baRoleSel=e.target.value; renderBoardAccess(); };
+  $('ba-user').onchange=e=>{ baUserSel=e.target.value; renderBoardAccess(); };
+  document.querySelectorAll('[data-ba-scope]').forEach(sel=>sel.onchange=()=>{
+    const scope=sel.dataset.baScope,key=sel.dataset.baKey,h=sel.dataset.baHash,v=sel.value;
+    const bag=scope==='role'?(ba.roles[key]=ba.roles[key]||{}):(ba.users[key]=ba.users[key]||{});
+    if(v) bag[h]=v; else delete bag[h];
+    baSave((scope==='role'?'角色「'+(roleLabel[key]||key)+'」':'用户「'+((users.find(u=>u.id===key)||{}).name||key)+'」')+
+      ' 的「'+(BOARD_BY_HASH[h]||{}).name+'」设为 '+baState(v));
+    toast('已保存','ok'); renderBoardAccess();
+  });
+  document.querySelectorAll('[data-ba-clearuser]').forEach(b=>b.onclick=()=>{
+    delete ba.users[b.dataset.baClearuser];
+    baSave('清除用户 '+((users.find(u=>u.id===b.dataset.baClearuser)||{}).name||'')+' 的全部单独设置');
+    toast('已清除','ok'); renderBoardAccess();
+  });
+  document.querySelectorAll('[data-ba-batch]').forEach(b=>b.onclick=async()=>{
+    const h=val('ba-batch-hash'),act=b.dataset.baBatch;
+    if(!h) return toast('请选择板块','err');
+    if(act==='closed'&&!await confirmDialog('批量关闭',
+      '将为全部用户单独关闭「'+esc((BOARD_BY_HASH[h]||{}).name||h)+'」，请确认。','确认关闭'))return;
+    users.forEach(u=>{
+      const o=ba.users[u.id]=ba.users[u.id]||{};
+      if(act==='clear') delete o[h]; else o[h]=act;
+    });
+    baSave('对全部 '+users.length+' 位用户'+(act==='clear'?'清除':'设置')+
+      '「'+(BOARD_BY_HASH[h]||{}).name+'」'+(act==='clear'?'为跟随上级设置':'为 '+baState(act)));
+    toast('已应用到全部用户','ok'); renderBoardAccess();
+  });
+}
+/** 三态下拉：跟随全局 / 单独开放 / 单独关闭 */
+function baTriSelect(scope,key,hash,v){
+  return '<select data-ba-scope="'+scope+'" data-ba-key="'+esc(key)+'" data-ba-hash="'+esc(hash)+'">'+
+    '<option value=""'+(v===''?' selected':'')+'>跟随全局</option>'+
+    '<option value="open"'+(v==='open'?' selected':'')+'>单独开放</option>'+
+    '<option value="closed"'+(v==='closed'?' selected':'')+'>单独关闭</option>'+
+  '</select>';
+}
+
 /* ----- 管理员：系统维护（仅管理员） ----- */
 function renderMaintenance(){
   const usage=storageUsage();
@@ -4389,6 +4752,7 @@ function renderMaintenance(){
       '<div class="card"><h2>日志与诊断</h2>'+
         '<div style="display:flex;gap:9px;flex-wrap:wrap">'+
           '<a class="btn primary" href="#/logs">查看系统日志</a>'+
+          '<a class="btn ghost" href="#/board-access">板块开放管理</a>'+
           '<button class="btn ghost" id="mt-diag">导出诊断包 JSON</button>'+
           '<button class="btn ghost" id="mt-trim">裁剪日志至最近 500 条</button>'+
         '</div>'+
@@ -4878,6 +5242,12 @@ function migrate(){
   save('annRead');
   if(!DB.settings||typeof DB.settings!=='object') DB.settings={};
   if(typeof DB.settings.headOtherComboFirst!=='boolean') DB.settings.headOtherComboFirst=false;
+  // 旧版没有「板块开放配置」：补齐为全部开放
+  if(!DB.settings.boardAccess||typeof DB.settings.boardAccess!=='object')
+    DB.settings.boardAccess=defaultBoardAccess();
+  if(!DB.settings.boardAccess.global||typeof DB.settings.boardAccess.global!=='object') DB.settings.boardAccess.global={};
+  if(!DB.settings.boardAccess.roles||typeof DB.settings.boardAccess.roles!=='object') DB.settings.boardAccess.roles={};
+  if(!DB.settings.boardAccess.users||typeof DB.settings.boardAccess.users!=='object') DB.settings.boardAccess.users={};
   // 旧版维护设置没有「自动关闭时间 / 管理人员开关 / 限时学生名单」：补齐默认值
   if(!DB.settings.maintenance||typeof DB.settings.maintenance!=='object')
     DB.settings.maintenance=defaultMaintenance();
@@ -4893,11 +5263,20 @@ function migrate(){
 }
 migrate();
 route();
-// 每秒检查维护结束时间 / 学生限时到期，并刷新页面上的倒计时字幕
-setInterval(tickMaintenance,1000);
+// 每秒检查维护结束时间 / 学生限时到期 / 当前板块开放状态变化
+let lastBoardOpenState=null;
+function tickBoardAccess(){
+  const b=BOARD_BY_HASH[location.hash];
+  if(!b||!session){ lastBoardOpenState=null; return; }
+  const open=boardOpen(b.hash,session.role,session.id);
+  if(lastBoardOpenState!==null&&lastBoardOpenState!==open) route();
+  lastBoardOpenState=open;
+}
+function tickAll(){ tickMaintenance(); tickBoardAccess(); }
+setInterval(tickAll,1000);
 // 浏览器在后台会节流定时器：重新可见 / 获得焦点时立即补检一次
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden) tickMaintenance(); });
-window.addEventListener('focus',tickMaintenance);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) tickAll(); });
+window.addEventListener('focus',tickAll);
 </script>
 </body>
 </html>
