@@ -4,12 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>桂林市第三中学成绩管理系统</title>
+<meta name="theme-color" content="#1e3a8a">
+<meta name="description" content="纯前端本地成绩管理系统，数据保存在你的浏览器，不上传任何服务器">
+<!-- PWA：清单与图标均使用本地相对路径，file:// 打开时自动跳过 Service Worker 注册 -->
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e3a8a'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='white'%3E%E7%BB%A9%3C/text%3E%3C/svg%3E">
 <!--
-  按要求引入 Chart.js（CDN）用于总分趋势折线图。
-  系统业务数据 100% 存于 LocalStorage，不使用 fetch / XHR / WebSocket / 表单提交，
-  不上传任何数据；若离线导致 CDN 未加载，会自动降级为内置 Canvas 绘图，功能不受影响。
+  【资源本地化】所有第三方库改为 ./static/ 本地相对路径，无任何外网 CDN / 联网请求。
+  业务数据 100% 存于 LocalStorage（键前缀 hsgs_），不使用 fetch / XHR / WebSocket / 表单提交。
+  库文件缺失或离线时自动降级：Chart.js → 内置 Canvas 绘图；html2pdf → 浏览器打印；
+  xlsx → CSV 下载，功能均不受影响。
 -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="./static/chart.umd.min.js"></script>
+<script src="./static/html2pdf.bundle.min.js"></script>
+<script src="./static/xlsx.full.min.js"></script>
 <style>
 /* ============ 基础变量：深蓝主色 + 浅灰辅助 + 深色文字 ============ */
 :root{
@@ -19,7 +27,19 @@
   --danger:#dc2626; --danger-bg:#fef2f2; --ok:#0f766e; --ok-bg:#f0fdfa;
   --warn:#b45309; --warn-bg:#fffbeb; --purple:#6d28d9; --purple-bg:#f5f3ff;
   --radius:12px; --shadow:0 4px 18px rgba(20,40,90,.08);
+  --card-bg:#fff; --demo:#b91c1c;
 }
+/* 【全局设置】暗黑模式：仅覆盖 CSS 变量，不改动任何组件类名 */
+html[data-theme="dark"]{
+  --navy:#3b62c9; --navy-dark:#8fb0ff; --navy-light:#1e293b;
+  --gray:#0f172a; --gray-2:#1e293b; --line:#334155;
+  --text:#e2e8f0; --muted:#94a3b8; --white:#162032;
+  --danger-bg:#3f1d1d; --ok-bg:#12332f; --warn-bg:#3a2a10; --purple-bg:#2b1d45;
+  --card-bg:#162032; --shadow:0 4px 18px rgba(0,0,0,.35);
+}
+/* 【全局设置】表格密度：紧凑 / 标准 / 宽松 */
+body[data-density="compact"] th,body[data-density="compact"] td{padding:5px 8px}
+body[data-density="loose"] th,body[data-density="loose"] td{padding:15px 16px}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
@@ -400,6 +420,101 @@ pre.log{background:var(--gray);border:1px solid var(--line);border-radius:8px;pa
   .auth-card{padding:24px 18px}
   .chartbox{height:270px}
 }
+/* =====================================================================
+   【新增】暗黑模式覆盖 / 欢迎首页 / 数据警示 / 演示模式 / 帮助与日志 /
+   备份横幅 / 数据分享 / 全局设置 / 学期 / 快照 / 打印视图
+   沿用原有 btn / card / field / table-scroll 等类名与 CSS 变量
+   ===================================================================== */
+html[data-theme="dark"] .card,html[data-theme="dark"] .stat,html[data-theme="dark"] .auth-card,
+html[data-theme="dark"] .page404,html[data-theme="dark"] table,html[data-theme="dark"] th,
+html[data-theme="dark"] .subnav,html[data-theme="dark"] .sub-item,html[data-theme="dark"] .log-item,
+html[data-theme="dark"] .ann-item,html[data-theme="dark"] .exam-card,html[data-theme="dark"] .subj,
+html[data-theme="dark"] .ba-row,html[data-theme="dark"] .la-item,html[data-theme="dark"] .review-item,
+html[data-theme="dark"] .comment,html[data-theme="dark"] .dialog,html[data-theme="dark"] .dlg-head,
+html[data-theme="dark"] .dlg-foot,html[data-theme="dark"] .check-row,html[data-theme="dark"] .hero,
+html[data-theme="dark"] .notice-line,html[data-theme="dark"] .manager-block{
+  background:var(--card-bg);color:var(--text);border-color:var(--line)}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea,
+html[data-theme="dark"] .inp{background:var(--card-bg);color:var(--text);border-color:var(--line)}
+html[data-theme="dark"] .topbar{background:#0b1a3a}
+html[data-theme="dark"] .sub-item.active{background:var(--navy);color:#fff}
+html[data-theme="dark"] .nav-cat-btn.active{background:var(--navy);color:#fff}
+html[data-theme="dark"] .exam-head{background:var(--navy-light);color:var(--text)}
+html[data-theme="dark"] .btn.ghost{color:var(--text)}
+/* 通用数据安全提示条：所有新增页面必须醒目展示 */
+.data-notice{background:var(--danger-bg);border:2px solid var(--danger);color:var(--danger);
+  border-radius:var(--radius);padding:12px 15px;font-size:13px;font-weight:700;
+  line-height:1.9;margin-bottom:16px;box-shadow:var(--shadow)}
+.data-notice .dn-title{font-size:15px;display:block;margin-bottom:3px}
+/* 欢迎首页 */
+.about-page{min-height:100vh;background:linear-gradient(160deg,#122559,#1e3a8a 55%,#2d55b8);
+  padding:28px 16px 44px;display:flex;justify-content:center}
+.about-wrap{width:100%;max-width:860px}
+.about-hero{text-align:center;color:#fff;padding:22px 10px 28px}
+.about-hero .logo-big{width:66px;height:66px;border-radius:18px;background:rgba(255,255,255,.18);
+  display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;margin:0 auto 14px}
+.about-hero h1{font-size:26px;margin:0 0 8px}
+.about-hero p{margin:0;opacity:.9;font-size:14px}
+.about-card{background:var(--card-bg);border-radius:16px;padding:22px;margin-bottom:16px;
+  box-shadow:0 12px 40px rgba(10,20,60,.2);color:var(--text)}
+.about-card h2{font-size:17px;color:var(--navy-dark);margin:0 0 10px}
+.about-warn{background:var(--danger-bg);border:2px solid var(--danger);border-radius:12px;
+  padding:16px;color:var(--danger);font-size:13px;line-height:2;font-weight:700}
+.about-warn b{font-size:15px}
+.about-btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.about-btns .btn{flex:1;min-width:180px;padding:13px 18px;font-size:15px}
+.about-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.feature-list,.step-list{margin:0;padding-left:20px;font-size:13px;line-height:2}
+.about-foot{text-align:center;color:rgba(255,255,255,.8);font-size:12px;line-height:2;margin-top:18px}
+.about-foot a{color:#fff;text-decoration:underline}
+/* 演示模式红色标识（手机端也不隐藏） */
+.demo-badge{background:var(--demo)!important;color:#fff!important;border:1px solid #fca5a5!important;
+  font-weight:800;padding:3px 9px;border-radius:6px;display:inline-block!important;white-space:nowrap}
+html[data-demo="1"] .topbar{box-shadow:0 2px 0 4px var(--demo)}
+.demo-lock{text-align:center;padding:30px 16px}
+/* 备份提醒横幅 */
+.backup-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--warn-bg);
+  border:1px dashed #f59e0b;border-radius:9px;padding:9px 13px;font-size:12px;
+  color:var(--warn);margin-bottom:14px}
+.backup-bar b{color:#92400e}
+/* 帮助文档 / 更新日志 / 全局设置 / 数据分享 / 学期 / 快照 */
+.doc-sec{margin-bottom:14px}
+.doc-sec h3{font-size:14px;color:var(--navy-dark);margin:0 0 8px}
+.doc-sec p,.doc-sec li{font-size:13px;line-height:1.9}
+.faq-item{border:1px solid var(--line);border-radius:9px;padding:10px 13px;margin-bottom:9px;background:var(--card-bg)}
+.faq-item .q{font-weight:800;color:var(--navy-dark);font-size:13px}
+.faq-item .a{font-size:13px;margin-top:4px}
+.log-ver{border-left:3px solid var(--navy);padding:4px 0 4px 13px;margin-bottom:14px}
+.log-ver h3{font-size:14px;color:var(--navy-dark);margin:0 0 4px}
+.log-ver ul{margin:0;padding-left:19px;font-size:12px;line-height:1.9}
+.share-area{width:100%;min-height:170px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:12px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--card-bg);color:var(--text)}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.settings-row:last-child{border-bottom:none}
+.snap-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;
+  border-bottom:1px dashed var(--line);font-size:13px}
+/* 打印 / PDF 视图：隐藏所有菜单、按钮与页脚，仅保留成绩内容 */
+.print-only{display:none}
+body.print-view .topbar,body.print-view .subnav,body.print-view .crumb,
+body.print-view .pagehead,body.print-view footer.foot,body.print-view .btn,
+body.print-view .data-notice,body.print-view .backup-bar,body.print-view .maint-banner{display:none!important}
+body.print-view .wrap{padding:0;max-width:none}
+body.print-view .card{box-shadow:none;border:none}
+@media print{
+  .topbar,.subnav,.crumb,.pagehead,footer.foot,.btn,.data-notice,.backup-bar,
+  .maint-banner,.no-print{display:none!important}
+  body{background:#fff}
+  .card{box-shadow:none;border:none;break-inside:avoid}
+  .print-only{display:block}
+}
+@media(max-width:600px){
+  .about-hero h1{font-size:22px}
+  .about-card{padding:16px}
+  .about-grid{grid-template-columns:1fr}
+  .about-btns .btn{min-width:0;flex:1 1 100%}
+  .userbox .demo-badge{font-size:11px;padding:2px 6px}
+}
 </style>
 </head>
 <body>
@@ -432,11 +547,41 @@ pre.log{background:var(--gray);border:1px solid var(--line);border-radius:8px;pa
 
 /* ---------- ① 存储与常量 ---------- */
 const PREFIX='hsgs_';
+/* 【演示模式】DEMO=true 时所有读写只落到 JS 内存变量 MEM，绝不写入 LocalStorage；
+   刷新页面 DEMO 复位为 false，演示数据全部消失，正式数据不受影响。 */
+let DEMO=false;
+const MEM={};
 const LS={
-  get(k,def){ try{ const v=localStorage.getItem(PREFIX+k); return v===null?def:JSON.parse(v); }catch(e){ return def; } },
-  set(k,v){ localStorage.setItem(PREFIX+k,JSON.stringify(v)); },
-  del(k){ localStorage.removeItem(PREFIX+k); }
+  get(k,def){
+    try{
+      const raw=DEMO?(MEM[PREFIX+k]===undefined?null:MEM[PREFIX+k]):localStorage.getItem(PREFIX+k);
+      return raw===null?def:JSON.parse(raw);
+    }catch(e){ return def; }
+  },
+  set(k,v){
+    const raw=JSON.stringify(v);
+    if(DEMO){ MEM[PREFIX+k]=raw; return; }
+    localStorage.setItem(PREFIX+k,raw);
+  },
+  del(k){
+    if(DEMO){ delete MEM[PREFIX+k]; return; }
+    localStorage.removeItem(PREFIX+k);
+  }
 };
+/* GitHub Pages 静态版常量：版本号、构建时间、仓库地址（部署后请替换为自己的仓库） */
+const APP_VERSION='v2.0.0';
+const BUILD_TIME='2026-12-03';
+const REPO_URL='https://github.com/your-account/gl3-score-system';
+const ISSUES_URL=REPO_URL+'/issues';
+const SCHEMA_VERSION=2;          // 备份文件结构版本，用于导入校验
+const UNCLASSIFIED_TERM='未分类学期';
+let deferredInstallPrompt=null;   // PWA「安装到桌面」事件（提前声明，避免启动路由时 TDZ）
+/* 所有新增页面共用的醒目数据安全提示，绝不承诺数据持久化 */
+function dataNoticeHtml(){
+  return '<div class="data-notice"><span class="dn-title">⚠ 数据安全提示</span>'+
+    '数据仅保存在当前浏览器，清除缓存/换设备会丢失，请定期导出备份。'+
+    'GitHub Pages 只托管静态页面，不会保存你的任何数据。</div>';
+}
 // 注意：账号密码仅用于本地演示，LocalStorage 为明文存储，请勿使用真实敏感密码。
 const DB={
   admin:         LS.get('admin',null),      // {username,password}
@@ -454,9 +599,24 @@ const DB={
   cheating:      LS.get('cheating',[]),     // 作弊记录 [{id,studentId,exam,date,reason,subjects:[科目]（空=整场）,source,status,reporterId,reporterName,reporterTitle,receivedBy,receivedName,receivedAt,createdAt}]
   pwdResets:     LS.get('pwdResets',[]),    // 密码重置申请 [{id,studentId,username,name,reason,status,newPassword,note,createdAt,handledBy,handledName,handledTitle,handledAt,seenAt}]
   logs:          LS.get('logs',[]),         // 系统日志 [{id,at,role,title,userId,userName,action,detail,cat}]
-  settings:      LS.get('settings',{})      // {headOtherComboFirst,maintenance:{enabled,message,since}}
+  terms:         LS.get('terms',[UNCLASSIFIED_TERM]), // 【新增】学期名称列表（旧数据自动归入「未分类学期」）
+  snapshots:     LS.get('snapshots',[]),    // 【新增】浏览器内数据快照（最多 5 个）
+  settings:      LS.get('settings',{})      // {headOtherComboFirst,maintenance,boardAccess,ui:{theme,density,exportPrefix}}
 };
 let session=LS.get('session',null);    // {role,title,username,id,name,classId,grade}
+/* 【新增】全局界面设置：亮/暗主题、表格密度、导出文件名前缀，存 settings.ui */
+function uiSettings(){
+  const u=(DB.settings&&DB.settings.ui)||{};
+  return {theme:u.theme==='dark'?'dark':'light',
+    density:['compact','normal','loose'].includes(u.density)?u.density:'normal',
+    exportPrefix:typeof u.exportPrefix==='string'?u.exportPrefix:'桂林三中成绩_'};
+}
+function applyUiSettings(){
+  const u=uiSettings();
+  document.documentElement.dataset.theme=u.theme;
+  document.body.dataset.density=u.density;
+  document.documentElement.dataset.demo=DEMO?'1':'0';
+}
 
 const SUBJECTS=['语文','数学','英语','物理','化学','生物','历史','地理','政治'];
 // 分科满分：语数英 150，选考六科 100
@@ -474,7 +634,7 @@ const ROLE_NAME={admin:'管理员',leader:'学校领导',head:'班主任',studen
 const UNCLASSIFIED='未分班', NO_GRADE='未分组年级';
 let chartInst=null;
 let clockTimer=null;             // 工作台实时时钟定时器（切换页面时重建）
-let scoreFilter={classId:'',exam:''};
+let scoreFilter={classId:'',exam:'',term:''};   // 【新增】学期筛选维度
 
 /* ============ 系统日志：记录任何对系统的操作 ============
    两层记录：① 所有业务数据写入由 save() 自动兜底记录「数据变更」；
@@ -643,7 +803,7 @@ function tickMaintenance(){
     document.querySelectorAll('.maint-banner,.login-maint').forEach(el=>el.remove());
   }else if(session&&maintenanceBlocked(session.role,session.id)){
     route();   // 限时学生到期 / 管理人员权限被关闭 → 统一拦截
-  }else if(!session&&(location.hash==='#/login'||!location.hash)){
+  }else if(!session&&(currentHash()==='#/login'||!currentHash())){
     refreshLoginPreserve();   // 白名单 / 权限文案变化，刷新滚动字幕
   }
 }
@@ -706,16 +866,192 @@ function openModal(opts){
 function confirmDialog(title,htmlMsg,okText){
   return openModal({title,body:'<p class="confirm-text">'+htmlMsg+'</p>',okText:okText||'确认',width:440});
 }
-/** 本地 JSON 备份下载：Blob + a[download]，不产生任何网络请求 */
+/** 本地 JSON 备份下载：Blob + a[download]，不产生任何网络请求
+ *  【新增】文件名统一加「默认导出文件名前缀」；演示模式禁止导出备份 */
 function downloadJSON(filename,data){
+  if(DEMO){ toast('演示模式禁止导出备份，正式使用请初始化账号','err'); return false; }
+  const u=uiSettings();
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
   const url=URL.createObjectURL(blob);
-  const a=document.createElement('a'); a.href=url;a.download=filename;
+  const a=document.createElement('a'); a.href=url;a.download=(u.exportPrefix||'')+filename;
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
+  return true;
 }
-function mount(html){ $('app').innerHTML=html; bindNav(); startClock(); }
-function setHash(h){ if(location.hash===h) route(); else location.hash=h; }
+/** 通用 Blob 下载（CSV / xlsx 等），同样不产生网络请求 */
+function downloadBlob(filename,blob){
+  // 报表类导出（Excel / CSV）不写入 LocalStorage，演示模式允许体验；
+  // 「禁止导出备份」由 downloadJSON() 统一把关。
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=(uiSettings().exportPrefix||'')+filename;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  return true;
+}
+function mount(html){ $('app').innerHTML=html; applyUiSettings(); bindNav(); startClock(); }
+
+/* =====================================================================
+   【新增】备份校验 / 数据分享 / 恢复备份统一逻辑
+   ===================================================================== */
+/** 完整备份结构：字段与 DB 键一一对应，新增字段均有默认值兜底 */
+function buildFullBackup(){
+  return {type:'all',schemaVersion:SCHEMA_VERSION,appVersion:APP_VERSION,
+    exportedAt:new Date().toLocaleString(),
+    admin:DB.admin,staff:DB.staff,grades:DB.grades,classes:DB.classes,
+    students:DB.students,scores:DB.scores,comments:DB.comments,
+    announcements:DB.announcements,messages:DB.messages,
+    gradeRequests:DB.gradeRequests,examNotices:DB.examNotices,
+    cheating:DB.cheating,pwdResets:DB.pwdResets,logs:DB.logs,
+    terms:DB.terms,
+    // 快照本身不嵌套进备份（避免循环引用与体积膨胀）；快照由浏览器内单独保存
+    snapshots:[],settings:DB.settings};
+}
+/** 版本 + 数据完整性校验：不兼容备份给出明确提示，不写入任何数据 */
+function validateBackup(data){
+  if(!data||typeof data!=='object') return {ok:false,msg:'文件内容不是有效的 JSON 对象'};
+  if(data.type!=='all') return {ok:false,msg:'这不是本系统的「完整备份」文件（type 应为 all）'};
+  if(data.schemaVersion!==undefined&&data.schemaVersion>SCHEMA_VERSION)
+    return {ok:false,msg:'备份版本 v'+data.schemaVersion+' 高于当前系统 v'+SCHEMA_VERSION+'，请升级系统后再导入'};
+  const must=['staff','students','grades','classes','scores','comments','announcements',
+    'messages','gradeRequests','examNotices','cheating','pwdResets'];
+  const bad=must.filter(k=>!Array.isArray(data[k]));
+  if(bad.length) return {ok:false,msg:'备份数据不完整，缺少或格式错误：'+bad.join('、')};
+  if(!data.admin||typeof data.admin!=='object'||!data.admin.username)
+    return {ok:false,msg:'备份数据不完整：缺少管理员账号信息'};
+  if(data.settings!==undefined&&(typeof data.settings!=='object'||data.settings===null))
+    return {ok:false,msg:'备份数据不完整：settings 格式错误'};
+  // 旧版（v1.x）完整备份没有 schemaVersion：结构完整则按兼容模式放行，migrate() 会补齐新增字段
+  const legacy=data.schemaVersion===undefined;
+  return {ok:true,msg:legacy?'校验通过（旧版备份，按兼容模式导入，新增字段自动补齐）':'校验通过',
+    legacy:legacy,version:data.schemaVersion||1,exportedAt:data.exportedAt||'未知'};
+}
+/** 恢复备份：二次确认 + 覆盖写回（演示模式禁止，避免持久化操作） */
+async function restoreBackupData(data){
+  if(DEMO){ toast('演示模式禁止恢复备份','err'); return false; }
+  const chk=validateBackup(data);
+  if(!chk.ok){ toast(chk.msg,'err'); return false; }
+  const ok=await confirmDialog('恢复备份 · 二次确认',
+    '<b style="color:var(--danger)">恢复将覆盖当前所有本地数据</b>（含账号、成绩、公告、日志、设置等），'+
+    '并退出登录，当前数据不可恢复。<br>备份版本：v'+esc(String(chk.version))+
+    ' ｜ 导出时间：'+esc(String(chk.exportedAt))+'<br>建议先导出一份当前数据，是否继续？','确认恢复覆盖');
+  if(!ok)return false;
+  logSuppress++;
+  const defVal={annRead:{},settings:{},terms:[UNCLASSIFIED_TERM]};
+  // 浏览器内快照不随备份恢复覆盖，避免误清空临时快速备份
+  ['staff','students','grades','classes','scores','comments','announcements','annRead',
+   'messages','gradeRequests','examNotices','cheating','pwdResets','settings','logs',
+   'terms'].forEach(k=>{
+     LS.set(k,data[k]===undefined?(defVal[k]!==undefined?defVal[k]:[]):data[k]);
+   });
+  LS.set('snapshots',DB.snapshots||[]);
+  if(data.admin) LS.set('admin',data.admin);
+  // 重新从存储载入 DB（含新增字段默认值兜底）
+  ['admin','staff','students','grades','classes','scores','comments','announcements','annRead',
+   'messages','gradeRequests','examNotices','cheating','pwdResets','logs','terms','snapshots','settings']
+    .forEach(k=>{ DB[k]=LS.get(k,k==='admin'?null:(defVal[k]!==undefined?defVal[k]:[])); });
+  logSuppress--;
+  migrate();
+  logAct('恢复备份','从本地 JSON 备份恢复全部数据（版本 v'+chk.version+
+    (chk.legacy?'，旧版兼容模式':'')+'）','维护');
+  LS.del('session'); session=null;
+  toast('恢复完成，请重新登录','ok'); setHash('#/login');
+  return true;
+}
+/** 常驻备份提醒横幅：登录页与各类工作台首页复用 */
+function backupReminderHtml(){
+  return '<div class="backup-bar">💾 <span>数据仅保存在当前浏览器，'+
+    '<b>清除缓存/换设备会丢失</b>，请定期在「数据管理 / 数据分享」导出 JSON 备份。</span>'+
+    (session&&session.role!=='student'?'<a class="btn ghost sm" href="#/share">数据分享 / 备份恢复</a>':
+      '<a class="btn ghost sm" href="#/help">查看备份说明</a>')+'</div>';
+}
+/** 演示模式：保存/删除操作前的统一弹窗提示 */
+function demoWriteNotice(){
+  return confirmDialog('演示模式',
+    '演示模式，数据不会持久化，正式使用请初始化账号。<br>'+
+    '本次操作只影响内存中的演示数据，刷新页面后全部消失。','我已了解，继续');
+}
+/** 演示模式下禁止持久化操作的页面统一锁定视图 */
+function demoLockedPage(name){
+  const content=dataNoticeHtml()+
+    '<div class="card demo-lock"><div style="font-size:34px">🚫</div>'+
+    '<h2>'+esc(name)+' · 演示模式不可用</h2>'+
+    '<p class="hint">演示模式下禁止导出备份、恢复备份与修改系统设置等持久化操作。'+
+    '请返回欢迎页选择「正式使用」并初始化管理员账号。</p>'+
+    '<a class="btn primary" href="#/about" style="margin-top:12px">返回欢迎页</a></div>';
+  mount(page(name,'首页 / '+name,content));
+}
+
+/* =====================================================================
+   【新增】纯前端 PDF / Excel / 打印：全部本地完成，库缺失时自动降级
+   ===================================================================== */
+/** 生成干净的可导出 HTML：只保留标题与内容，去掉菜单/按钮/提示 */
+function pdfHtml(title,inner){
+  return '<div style="font-family:-apple-system,PingFang SC,Microsoft YaHei,sans-serif;color:#1f2937;padding:16px">'+
+    '<h2 style="color:#1e3a8a;margin:0 0 6px">'+esc(title)+'</h2>'+
+    '<div style="font-size:12px;color:#64748b;margin-bottom:12px">桂林市第三中学成绩管理系统 ｜ '+
+    esc(new Date().toLocaleString())+' ｜ 本地生成，不上传服务器</div>'+inner+
+    '<div style="margin-top:18px;font-size:11px;color:#b45309">数据仅保存在当前浏览器，清除缓存/换设备会丢失，请定期导出备份。</div></div>';
+}
+/** 一键导出 PDF：优先本地 html2pdf.js；库缺失时降级为浏览器打印视图 */
+function exportPdf(title,inner){
+  const html=pdfHtml(title,inner);
+  if(typeof window.html2pdf==='function'){
+    const box=document.createElement('div');
+    box.style.cssText='position:fixed;left:-10000px;top:0;width:800px;background:#fff';
+    box.innerHTML=html; document.body.appendChild(box);
+    const opt={margin:8,filename:(uiSettings().exportPrefix||'')+title+'.pdf',
+      image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:false,backgroundColor:'#fff'},
+      jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}};
+    window.html2pdf().set(opt).from(box).save().then(()=>{
+      box.remove(); toast('PDF 已在浏览器本地生成','ok');
+    }).catch(()=>{ box.remove(); printHtmlFallback(html,title); });
+    return true;
+  }
+  printHtmlFallback(html,title); return true;
+}
+function printHtmlFallback(html,title){
+  const box=document.createElement('div');
+  box.className='print-only'; box.innerHTML=html;
+  document.body.appendChild(box);
+  document.body.classList.add('print-view');
+  toast('本地 PDF 库未加载，已切换为浏览器打印（可另存为 PDF）','ok');
+  setTimeout(()=>{ window.print(); },120);
+  setTimeout(()=>{ document.body.classList.remove('print-view'); box.remove(); },1200);
+}
+/** 抓取页面内若干表格/卡片生成 PDF（自动剔除按钮与表单） */
+function pdfFromSelector(sel,title){
+  const src=document.querySelector(sel);
+  if(!src) return toast('未找到可导出的内容','err');
+  const clone=src.cloneNode(true);
+  clone.querySelectorAll('button,.btn,form,.field,select,input,.data-notice,.backup-bar,.ops,.no-print')
+    .forEach(n=>n.remove());
+  return exportPdf(title,clone.innerHTML);
+}
+/** Excel 导出：优先本地 xlsx.js，库缺失时降级 CSV（Excel 可直接打开） */
+function exportXlsx(filename,sheetName,rows){
+  if(!rows.length) return toast('没有可导出的数据','err');
+  if(typeof window.XLSX!=='undefined'){
+    const wb=window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(wb,window.XLSX.utils.json_to_sheet(rows),sheetName);
+    const out=window.XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    downloadBlob(filename+'.xlsx',new Blob([out],{type:'application/octet-stream'}));
+  }else{
+    const keys=Object.keys(rows[0]);
+    const q=v=>'"'+String(v===undefined||v===null?'':v).replace(/"/g,'""')+'"';
+    const csv='\ufeff'+[keys.map(q).join(',')].concat(rows.map(r=>keys.map(k=>q(r[k])).join(','))).join('\r\n');
+    downloadBlob(filename+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    toast('本地 xlsx 库未加载，已导出 CSV（Excel 可直接打开）','ok');
+  }
+  return true;
+}
+/* 【新增】演示模式使用内存 hash，URL 始终保持 #/about：
+   刷新页面 DEMO 复位为 false，必然回到欢迎页且演示数据全部消失，正式数据不受影响。 */
+let demoHash='#/admin';
+function currentHash(){ return DEMO?demoHash:(location.hash||''); }
+function setHash(h){
+  if(DEMO){ demoHash=h; route(); return; }
+  if(location.hash===h) route(); else location.hash=h;
+}
 function fmtNum(n){ return Number.isInteger(n)?String(n):n.toFixed(1); }
 function maxOf(sub){ return MAX_SCORE[sub]||150; }
 /** 选科组合名：首选科目（物理/历史）在前，其余按学科顺序拼简称，如「物化生」「史地政」 */
@@ -875,6 +1211,33 @@ function allBatches(){
   effectiveScores().forEach(r=>{ const k=r.exam+'|'+r.date; if(!m.has(k))m.set(k,{exam:r.exam,date:r.date}); });
   return [...m.values()].sort((a,b)=>b.date.localeCompare(a.date));
 }
+/* ---------- 【新增】学期维度筛选（统计 / 排名 / 单科榜单共用） ---------- */
+let boardTerm={};    // 按页面 hash 记住当前选中学期，避免重绘丢失选择
+function curPageTerm(){ return boardTerm[currentHash()]||''; }
+function setPageTerm(t){ boardTerm[currentHash()]=t||''; }
+function termSelectHtml(id,cur){
+  const list=Array.isArray(DB.terms)&&DB.terms.length?DB.terms:[UNCLASSIFIED_TERM];
+  return '<option value="">全部学期</option>'+list.map(t=>
+    '<option value="'+esc(t)+'"'+(cur===t?' selected':'')+'>'+esc(t)+'</option>').join('');
+}
+/** 按学期过滤成绩列表；空学期=不过滤 */
+function byTerm(list,term){ return term?list.filter(r=>(r.term||UNCLASSIFIED_TERM)===term):list; }
+/** 按学期过滤已生效考试名 / 考试批次 */
+function examsOfTerm(term){ return [...new Set(byTerm(effectiveScores(),term).map(r=>r.exam).filter(Boolean))].sort(); }
+function batchesOfTerm(term){
+  const m=new Map();
+  byTerm(effectiveScores(),term).forEach(r=>{ const k=r.exam+'|'+r.date; if(!m.has(k))m.set(k,{exam:r.exam,date:r.date}); });
+  return [...m.values()].sort((a,b)=>b.date.localeCompare(a.date));
+}
+function batchOptsHtml(term){
+  return batchesOfTerm(term).map(b=>'<option value="'+esc(b.exam+'|'+b.date)+'">'+esc(b.exam+' · '+b.date)+'</option>').join('')
+    ||'<option value="">暂无考试批次</option>';
+}
+/** 榜单页通用：绑定学期下拉（变化后重绘本页） */
+function bindTermSelect(id,renderFn){
+  const el=$(id); if(!el)return;
+  el.onchange=()=>{ setPageTerm(el.value); renderFn(); };
+}
 function staffNameById(id){
   const s=DB.staff.find(x=>x.id===id); return s?s.name:(id==='admin'?(DB.admin?DB.admin.username:'管理员'):'未知');
 }
@@ -953,8 +1316,8 @@ function firstNames(rec){
   return {grade:gnames,cls:cnames,combo:cn,gradeName:g};
 }
 /** 管理端排名：按批次 + 年级 + 选科组合，返回排序后的记录及榜首 */
-function rankingData(exam,date,grade,combo){
-  let list=effectiveScores().filter(r=>r.exam===exam&&r.date===date);
+function rankingData(exam,date,grade,combo,term){
+  let list=byTerm(effectiveScores(),term).filter(r=>r.exam===exam&&r.date===date);
   list=list.filter(r=>{ const s=stuOf(r.studentId); return s&&gradeOf(s)===grade&&(combo==='__all__'||comboName(s)===combo); });
   const best=new Map();
   list.forEach(r=>{ if(!best.has(r.studentId)||best.get(r.studentId).total<r.total) best.set(r.studentId,r); });
@@ -1213,8 +1576,8 @@ function honorsOf(stu){ return (stu&&Array.isArray(stu.honors))?stu.honors:[]; }
 /** 仅班主任可维护本班学生的职称与奖项；其他管理角色只读 */
 function canEditHonors(stu){ return !!session&&session.role==='head'&&canEditStudent(stu); }
 /** 某次考试单科：年级前五十 + 各班前十（并列同名次） */
-function subjectTopData(exam,date,sub){
-  const rows=effectiveScores().filter(r=>r.exam===exam&&r.date===date&&typeof r.scores[sub]==='number')
+function subjectTopData(exam,date,sub,term){
+  const rows=byTerm(effectiveScores(),term).filter(r=>r.exam===exam&&r.date===date&&typeof r.scores[sub]==='number')
     .map(r=>{
       const s=stuOf(r.studentId)||{};
       return {rec:r,stu:s,name:s.name||'-',classId:classIdOf(s),className:classNameOf(s),
@@ -1641,6 +2004,15 @@ function systemRepair(){
 
 /* ---------- ④ 路由与框架 ---------- */
 const ROUTES={
+  /* 【新增】欢迎首页 / 帮助 / 更新日志 / 数据分享 / 全局设置 / 学期 / 快照 / 打印视图 */
+  '#/about':            {auth:null,                       render:renderAbout,        crumb:'欢迎页',                 title:'项目欢迎首页'},
+  '#/help':             {auth:null,                       render:renderHelp,         crumb:'首页 / 帮助文档',        title:'帮助文档'},
+  '#/changelog':        {auth:null,                       render:renderChangelog,    crumb:'首页 / 更新日志',        title:'更新日志'},
+  '#/share':            {auth:null,                       render:renderShare,        crumb:'首页 / 数据分享',        title:'数据分享'},
+  '#/settings':         {auth:['admin','leader','head','student'],render:renderSettings,crumb:'首页 / 全局设置',title:'全局设置'},
+  '#/terms':            {auth:['admin'],                 render:renderTerms,        crumb:'首页 / 学期管理',        title:'学期管理'},
+  '#/snapshots':        {auth:['admin'],                 render:renderSnapshots,    crumb:'首页 / 数据快照',        title:'数据快照'},
+  '#/student/print':    {auth:['student'],               render:renderStudentPrint, crumb:'首页 / 打印成绩单',      title:'打印成绩单'},
   '#/login':            {auth:null,                       render:renderLogin},
   '#/admin':            {auth:['admin'],                 render:renderAdminHome,    crumb:'首页',                title:'管理员总览'},
   '#/leader':           {auth:['leader'],                render:renderStaffHome,    crumb:'首页',                title:'学校领导工作台'},
@@ -1692,6 +2064,7 @@ const BOARD_DEFS=[
   ['#/head','overview','总览'],
   ['#/student','overview','我的成绩'],
   ['#/student/trend','overview','总分趋势'],
+  ['#/student/print','overview','打印成绩单'],
   ['#/scores','score','成绩管理',{leader:'成绩查看',head:'本班成绩'}],
   ['#/score-reviews','score','成绩审核',{head:'审核状态'}],
   ['#/stats','score','统计分析'],
@@ -1700,6 +2073,7 @@ const BOARD_DEFS=[
   ['#/head/report','score','班级排名成绩单'],
   ['#/students','org','学生账号',{head:'本班学生'}],
   ['#/org','org','组织与人员'],
+  ['#/terms','org','学期管理'],
   ['#/announcements','info','公告管理',{leader:'公告查看',head:'公告查看'}],
   ['#/exam-notices','info','考试预告'],
   ['#/message-send','info','发送消息'],
@@ -1717,10 +2091,17 @@ const BOARD_DEFS=[
   ['#/data','system','数据管理'],
   ['#/logs','system','系统日志'],
   ['#/maintenance','system','系统维护'],
-  ['#/board-access','system','板块开放管理']
+  ['#/board-access','system','板块开放管理'],
+  ['#/settings','system','全局设置'],
+  ['#/snapshots','system','数据快照'],
+  ['#/share','system','数据分享',{},['admin','leader','head']],
+  ['#/help','system','帮助文档',{},['admin','leader','head','student']],
+  ['#/changelog','system','更新日志',{},['admin','leader','head','student']],
+  ['#/about','system','项目首页',{},['admin','leader','head','student']]
 ];
-const BOARDS=BOARD_DEFS.map(([hash,cat,name,by])=>({
-  hash,cat,name,by:by||{},roles:(ROUTES[hash]||{}).auth||[]
+/* BOARD_DEFS 第 5 项可显式指定可见角色（用于 auth:null 的公开页面） */
+const BOARDS=BOARD_DEFS.map(([hash,cat,name,by,roleOverride])=>({
+  hash,cat,name,by:by||{},roles:roleOverride||(ROUTES[hash]||{}).auth||[]
 }));
 const BOARD_BY_HASH={}; BOARDS.forEach(b=>{ BOARD_BY_HASH[b.hash]=b; });
 /** 当前角色可见的板块（含已关闭的，菜单里会显示禁止图标） */
@@ -1753,7 +2134,7 @@ function boardBadge(hash){
 }
 /** 当前页面所属分类；不在任何板块时默认展开第一个有内容的分类 */
 function currentCatId(role){
-  const b=BOARD_BY_HASH[location.hash];
+  const b=BOARD_BY_HASH[currentHash()];
   if(b&&b.roles.includes(role)) return b.cat;
   const first=BOARD_CATS.find(c=>boardsForRole(role).some(x=>x.cat===c.id));
   return first?first.id:'';
@@ -1773,7 +2154,7 @@ function subnavHtml(role,catId){
   return '<span class="sn-label">'+cat.icon+' '+esc(cat.name)+'：</span>'+
     list.map(b=>{
       const open=boardOpen(b.hash,role,session?session.id:'');
-      return '<a href="'+b.hash+'" class="sub-item'+(location.hash===b.hash?' active':'')+
+      return '<a href="'+b.hash+'" class="sub-item'+(currentHash()===b.hash?' active':'')+
         (open?'':' closed')+'">'+(open?'':'<span class="ban-mini">🚫</span>')+
         esc(boardName(b,role))+boardBadge(b.hash)+(open?'':'<span class="badge soft">未开放</span>')+'</a>';
     }).join('');
@@ -1819,6 +2200,8 @@ function shell(title,crumb,content,role){
     '<div class="brand"><span class="logo">绩</span><div><strong>桂林市第三中学成绩管理系统</strong></div></div>'+
     '<nav class="nav">'+navHtml(role)+'</nav>'+
     '<div class="userbox"><span class="clock-chip"><b data-clock-time>--:--:--</b><small data-clock-date>--</small></span>'+
+      (DEMO?'<span class="demo-badge">演示模式｜修改不会保存</span>':'' )+
+      (DEMO?'<a class="btn ghost sm" href="#/about" data-act="exit-demo">退出演示</a>':'')+
       '<span class="badge '+badgeCls+'">'+badgeTxt+'</span>'+
       '<span>'+esc(session?(session.name||session.username):'')+'</span>'+
       '<button class="btn ghost sm" data-act="logout">退出登录</button></div>'+
@@ -1842,12 +2225,16 @@ function page(title,crumb,content){ return shell(title,crumb,content,session.rol
 let lastNavLog={key:'',at:0};
 function route(){
   chartInst&&(chartInst.destroy(),chartInst=null);
-  let hash=location.hash||'#/login';
+  let hash=currentHash();
+  /* 【新增】首次访问（无 hash）：已登录直接进工作台，否则默认进入项目欢迎首页 */
+  if(!hash){ setHash(session?homeHash():'#/about'); return; }
   // 0) 到达设定结束时间 → 自动关闭维护模式；同时清理到期的学生限时访问名单
   syncMaintenance();
-  // 1) 未初始化管理员：强制进入初始化页
+  // 1) 未初始化管理员：公开页面（欢迎页 / 帮助 / 更新日志 / 数据分享 / 登录）仍可访问，其余强制初始化
+  const PUBLIC_HASHES=['#/about','#/help','#/changelog','#/share'];
   if(!DB.admin){
-    if(hash!=='#/init'){ setHash('#/init'); return; }
+    if(PUBLIC_HASHES.includes(hash)){ const pub=ROUTES[hash]; if(pub){ pub.render(); return; } }
+    if(hash!=='#/init'){ setHash('#/init'); return; }   // 保留原有「未初始化强制进初始化页」逻辑
     renderInit(); return;
   }
   // 2) 校验会话有效性（账号删除、管辖范围变更）
@@ -1913,7 +2300,29 @@ function doLogout(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');
   if(b&&b.dataset.act==='logout') doLogout();
+  if(b&&b.dataset.act==='exit-demo'){ e.preventDefault(); exitDemo(); }
 });
+/* 【新增】演示模式：保存 / 删除 / 导出类操作执行前统一弹窗提示。
+   捕获阶段拦截，确认后重新触发原按钮；弹窗自身的确定按钮（data-m）不重复提示。 */
+/* 演示模式下所有 #/ 链接只改内存路由，不改 URL hash；刷新必然回到欢迎页 */
+document.addEventListener('click',e=>{
+  if(!DEMO) return;
+  const a=e.target.closest('a[href^="#/"]');
+  if(a&&a.dataset.act!=='exit-demo'){ e.preventDefault(); setHash(a.getAttribute('href')); }
+},true);
+let demoBypass=false;
+document.addEventListener('click',e=>{
+  if(!DEMO||demoBypass) return;
+  const el=e.target.closest('button,[data-act]');
+  if(!el||el.hasAttribute('data-m')||el.classList.contains('x')) return;
+  const label=(el.textContent||'')+' '+(el.id||'')+' '+(el.dataset.act||'');
+  if(!/保存|新增|添加|删除|清空|导入|恢复|发布|提交|审核|通过|驳回|重置|标记|设置|开放|关闭|移除|批准|确认|生成|延长|加入|导出|批量|应用|修改|编辑|写入|撤销|回滚/.test(label)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  demoWriteNotice().then(ok=>{
+    if(!ok)return;
+    demoBypass=true; el.click(); setTimeout(()=>{ demoBypass=false; },0);
+  });
+},true);
 window.addEventListener('hashchange',route);
 function render404(hash){
   const back=session?homeHash():'#/login';
@@ -1956,6 +2365,8 @@ function renderLogin(){
   mount('<div class="auth-page"><div class="auth-card">'+
     '<div class="logo-big">绩</div><h1>桂林市第三中学成绩管理系统</h1>'+
     '<p class="sub">请选择与账号对应的角色登录</p>'+
+    backupReminderHtml()+
+    dataNoticeHtml()+
     loginMaintenanceHtml()+
     '<div class="field"><label>用户名</label><input id="l-user" autocomplete="off" placeholder="请输入用户名"></div>'+
     '<div class="field"><label>密码</label><input id="l-pwd" type="password" placeholder="请输入密码"></div>'+
@@ -1969,6 +2380,12 @@ function renderLogin(){
     '<button class="btn primary block" id="l-submit">登 录</button>'+
     '<button class="btn ghost block" id="l-forgot" style="margin-top:10px">忘记密码 / 申请重置</button>'+
     loginAnnouncementsHtml()+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">'+
+      '<a class="btn ghost sm" href="#/about">项目首页</a>'+
+      '<a class="btn ghost sm" href="#/help">帮助文档</a>'+
+      '<a class="btn ghost sm" href="#/share">数据分享</a>'+
+      '<a class="btn ghost sm" href="#/changelog">更新日志</a>'+
+    '</div>'+
     '<div class="auth-foot">本系统为本地浏览器存储，清除浏览器缓存会丢失数据，建议管理员定期备份。</div>'+
   '</div></div>');
   const fail=(msg,role)=>{
@@ -2048,6 +2465,475 @@ function openForgotPwd(){
   });
 }
 
+/* =====================================================================
+   【新增 ⑤-A】欢迎首页 / 内存演示模式 / 帮助 / 更新日志 / 数据分享 /
+   全局设置 / 学期管理 / 数据快照 / 打印视图
+   所有页面均含醒目「数据仅保存在当前浏览器」提示；演示模式不写 LocalStorage
+   ===================================================================== */
+/** 未登录也可访问的文档类页面外壳（沿用 topbar / wrap / card / btn 类名） */
+function docPage(title,crumb,content){
+  if(session) return page(title,crumb,content);
+  return '<header class="topbar"><div class="brand"><span class="logo">绩</span>'+
+    '<div><strong>桂林市第三中学成绩管理系统</strong></div></div>'+
+    '<div class="userbox">'+(DEMO?'<span class="demo-badge">演示模式｜修改不会保存</span>':'')+
+    '<a class="btn ghost sm" href="#/about">项目首页</a>'+
+    (DB.admin?'<a class="btn ghost sm" href="#/login">登录</a>':'<a class="btn ghost sm" href="#/init">初始化</a>')+
+    '</div></header><div class="wrap"><div class="crumb">当前位置：<b>'+esc(crumb)+'</b></div>'+
+    '<div class="pagehead"><h1>'+esc(title)+'</h1></div><main>'+content+'</main>'+
+    '<footer class="foot">本系统为本地浏览器存储，清除浏览器缓存会丢失数据，建议管理员定期备份。</footer></div>';
+}
+/** 欢迎首页：首次访问默认展示；已登录状态由 route() 直接送进工作台 */
+function renderAbout(){
+  const html='<div class="about-page"><div class="about-wrap">'+
+    '<div class="about-hero"><div class="logo-big">绩</div>'+
+      '<h1>桂林市第三中学成绩管理系统</h1>'+
+      '<p>纯前端本地成绩管理系统，数据保存在你的浏览器，不上传任何服务器</p>'+
+      '<p style="margin-top:8px;font-size:12px;opacity:.8">'+esc(APP_VERSION)+' ｜ 构建 '+esc(BUILD_TIME)+' ｜ GitHub Pages 静态托管</p>'+
+    '</div>'+
+    '<div class="about-card">'+
+      '<div class="about-warn"><b>⚠ 重要风险提示（务必阅读）</b><br>'+
+        'GitHub Pages 仅托管静态页面，<b>不会保存你的数据</b>；清除浏览器缓存、无痕模式、换电脑数据全部丢失，'+
+        '请定期导出 JSON 备份。<br>数据仅保存在当前浏览器，清除缓存/换设备会丢失，请定期导出备份。</div>'+
+      '<div class="about-btns">'+
+        '<button class="btn primary" id="ab-demo">🧪 体验演示模式</button>'+
+        '<button class="btn ghost" id="ab-formal">▶ 正式使用</button>'+
+      '</div>'+
+      '<div style="margin-top:10px"><button class="btn ghost sm" id="ab-install" style="display:none">📲 安装到桌面（PWA）</button></div>'+
+      '<p class="hint" style="margin-top:10px">演示模式：一键加载内置演示数据，纯内存运行、不写入 LocalStorage，'+
+        '刷新即重置；正式使用：进入原有初始化 / 登录流程。</p>'+
+    '</div>'+
+    '<div class="about-grid">'+
+      '<div class="about-card"><h2>✨ 功能特性</h2><ul class="feature-list">'+
+        '<li>管理员 / 年级主任 / 班主任 / 学生多角色权限</li>'+
+        '<li>年级班级、选科组合、成绩审核与统计分析</li>'+
+        '<li>公告、消息、评语、作弊记录、考试预告</li>'+
+        '<li>板块开放管理、维护模式、系统日志</li>'+
+        '<li>纯本地 PDF / Excel / JSON 备份，零联网请求</li>'+
+      '</ul></div>'+
+      '<div class="about-card"><h2>🚀 快速上手</h2><ol class="step-list">'+
+        '<li>点「正式使用」设置管理员账号密码</li>'+
+        '<li>组织与人员：建年级、批量建班、建账号</li>'+
+        '<li>录入或批量导入成绩 → 审核生效</li>'+
+        '<li>学生登录查看本人成绩与趋势</li>'+
+        '<li>定期到「数据管理 / 数据分享」导出备份</li>'+
+      '</ol></div>'+
+    '</div>'+
+    '<div class="about-card"><h2>📄 开源与部署</h2>'+
+      '<p style="font-size:13px;line-height:2;margin:0">本项目采用 <b>MIT 开源协议</b>，'+
+      '可自由使用、修改与分发，作者不承担数据丢失风险。<br>'+
+      'GitHub 仓库：<a href="'+esc(REPO_URL)+'" target="_blank" rel="noopener">'+esc(REPO_URL)+'</a><br>'+
+      '<a class="btn ghost sm" href="#/help" style="margin-top:8px">帮助文档</a> '+
+      '<a class="btn ghost sm" href="#/changelog">更新日志</a></p></div>'+
+    '<div class="about-foot">数据仅保存在当前浏览器，清除缓存/换设备会丢失，请定期导出备份。<br>'+
+      esc(APP_VERSION)+' · MIT License · 部署到 GitHub Pages 后请把仓库链接替换为自己的地址</div>'+
+  '</div></div>';
+  $('app').innerHTML=html; applyUiSettings(); startClock();
+  $('ab-demo').onclick=enterDemo;
+  $('ab-formal').onclick=()=>{ setHash(DB.admin?'#/login':'#/init'); };
+  if(deferredInstallPrompt) $('ab-install').style.display='inline-flex';
+  $('ab-install').onclick=installPwa;
+}
+
+/* ---------- 内存演示模式 ---------- */
+/** 内置完整演示数据：3 年级 × 3 班 × 10 生，3 次考试，含评语/公告/作弊/考试预告 */
+function buildDemoData(){
+  const grades=['高一','高二','高三'],classes=[],students=[],scores=[],staff=[];
+  const comments=[],announcements=[],cheating=[],examNotices=[],messages=[];
+  const termList=['2026-2027学年 第一学期','2026-2027学年 第二学期'];
+  const exams=[{name:'第一次月考',date:'2026-10-10',term:termList[0]},
+               {name:'期中考试',date:'2026-11-15',term:termList[0]},
+               {name:'第二次月考',date:'2026-12-05',term:termList[1]}];
+  const combos=[['物理','化学','生物'],['历史','政治','地理'],['物理','生物','地理']];
+  const names=['张伟','王芳','李娜','刘强','陈静','杨洋','赵敏','黄磊','周婷','吴昊',
+               '徐磊','孙悦','马超','朱琳','胡杰','郭倩','何俊','高蕊','林峰','罗雪'];
+  const subs=['语文','数学','英语','物理','化学','生物','历史','地理','政治'];
+  let n=0;
+  grades.forEach((g,gi)=>{
+    for(let ci=1;ci<=3;ci++){
+      const cls={id:'demo_c_'+gi+'_'+ci,name:g+'('+ci+')班',grade:g};
+      classes.push(cls);
+      for(let si=1;si<=10;si++){
+        n++;
+        const combo=combos[(n-1)%3];
+        const stu={id:'demo_s'+n,username:'demo'+String(n).padStart(3,'0'),password:'demo1234',
+          name:names[(n-1)%20]+'('+n+')',classId:cls.id,combo:combo,honors:[],grade:g};
+        students.push(stu);
+        exams.forEach((ex,ei)=>{
+          const sc={};
+          subs.forEach(sub=>{
+            const isMain=['语文','数学','英语'].includes(sub);
+            const has=combo.includes(sub)||isMain;
+            sc[sub]=has?Math.max(30,Math.round((isMain?90:60)+(n*7+ei*11+si*3)% (isMain?55:38))):null;
+          });
+          const total=Object.values(sc).reduce((a,v)=>a+(Number(v)||0),0);
+          scores.push({id:uid(),studentId:stu.id,exam:ex.name,date:ex.date,term:ex.term,
+            scores:sc,total,createdAt:Date.now()-ei*1000,status:'approved',
+            pendingEdit:null,pendingDelete:null,submittedBy:null,submittedName:'',
+            submittedTitle:'',submittedAt:null,reviewedBy:null,reviewedName:'',
+            reviewedAt:null,reviewNote:''});
+        });
+      }
+    }
+    staff.push({id:'demo_head_'+gi,username:'demo_head'+gi,password:'demo1234',
+      name:['王老师','李老师','赵老师'][gi],role:'head',title:'班主任',
+      classId:classes[gi*3].id,grade:g,contact:{phone:'1380000000'+gi,email:'',office:'',remark:'演示账号',extra:[]}});
+  });
+  staff.push({id:'demo_leader',username:'demo_leader',password:'demo1234',name:'陈主任',
+    role:'leader',title:'年级主任',classId:null,grade:'高一',
+    contact:{phone:'13900000000',email:'',office:'教务处',remark:'演示账号',extra:[]}});
+  students.slice(0,12).forEach((s,i)=>comments.push({id:uid(),studentId:s.id,authorId:'demo_head_0',
+    authorName:'王老师',authorRole:'head',authorTitle:'班主任',exam:'期中考试',date:'2026-11-15',
+    content:'本次考试表现'+(i%2?'稳定，继续保持。':'进步明显，注意薄弱科目。'),createdAt:Date.now()}));
+  announcements.push({id:uid(),title:'演示系统使用说明',content:'这是内置演示数据，所有修改仅存在内存中，刷新页面即重置。',
+    force:false,authorId:'admin',authorName:'系统公告',createdAt:Date.now(),updatedAt:Date.now()});
+  announcements.push({id:uid(),title:'期中考试安排',content:'请各位同学按时参加考试，携带学生证。',
+    force:true,authorId:'admin',authorName:'系统公告',createdAt:Date.now()-1000,updatedAt:Date.now()-1000});
+  cheating.push({id:uid(),studentId:students[2].id,exam:'期中考试',date:'2026-11-15',
+    reason:'演示：携带资料（仅示例）',subjects:['数学'],source:'admin',status:'confirmed',
+    reporterId:'admin',reporterName:'管理员',reporterTitle:'管理员',
+    receivedBy:'demo_leader',receivedName:'陈主任',receivedAt:Date.now(),createdAt:Date.now()});
+  exams.forEach((ex,i)=>examNotices.push({id:uid(),exam:ex.name,date:ex.date,
+    startTime:'08:00',endTime:'10:30',subjects:'语文 数学 英语',content:'演示考试预告',
+    authorName:'系统公告',createdAt:Date.now()-i*1000,updatedAt:Date.now()-i*1000}));
+  messages.push({id:uid(),senderId:'admin',senderName:'管理员',senderTitle:'管理员',
+    title:'演示消息',content:'欢迎体验演示模式，数据不会保存。',recipients:'__all__',
+    readBy:[],createdAt:Date.now()});
+  return {
+    admin:{username:'演示管理员',password:uid()},   // 随机口令，不在代码中写死账号密码
+    staff,students,grades,classes,scores,comments,announcements,annRead:{},messages,
+    gradeRequests:[],examNotices,cheating,pwdResets:[],logs:[],
+    terms:[UNCLASSIFIED_TERM].concat(termList),snapshots:[],
+    settings:{headOtherComboFirst:false,
+      maintenance:{enabled:false,message:'系统正在维护，请稍后再试。',since:null,endAt:null,allowStaff:true,allowedStudents:[]},
+      boardAccess:defaultBoardAccess(),ui:{theme:'light',density:'normal',exportPrefix:'桂林三中成绩_'}}
+  };
+}
+/** 进入演示模式：全部数据只写入内存 MEM，不触碰 LocalStorage */
+function enterDemo(){
+  // URL 保持 #/about，演示页面全部走内存路由；刷新后 DEMO 复位即回欢迎页
+  if(location.hash!=='#/about') history.replaceState(null,'',location.pathname+location.search+'#/about');
+  DEMO=true; demoHash='#/admin'; Object.keys(MEM).forEach(k=>delete MEM[k]);
+  const d=buildDemoData();
+  Object.keys(d).forEach(k=>{ DB[k]=d[k]; LS.set(k,d[k]); });
+  session={role:'admin',username:d.admin.username,id:'admin',name:'演示管理员'};
+  saveSession();                    // 演示态下写入内存 MEM
+  migrate();                        // 补齐结构、统一落内存
+  applyUiSettings();
+  toast('已进入演示模式，刷新页面即重置','ok');
+  route();   // 内存路由渲染演示工作台，URL 仍是 #/about
+}
+/** 退出演示模式：丢弃内存数据，恢复正式 LocalStorage 数据 */
+function exitDemo(){
+  DEMO=false; Object.keys(MEM).forEach(k=>delete MEM[k]);
+  ['admin','staff','students','grades','classes','scores','comments','announcements','annRead',
+   'messages','gradeRequests','examNotices','cheating','pwdResets','logs','terms','snapshots','settings']
+    .forEach(k=>{ DB[k]=LS.get(k,k==='admin'?null:(k==='annRead'||k==='settings'?{}:[])); });
+  session=LS.get('session',null);
+  demoHash='#/admin';
+  migrate(); applyUiSettings();
+  toast('已退出演示模式','ok');
+  if(location.hash!=='#/about') location.hash='#/about'; else route();
+}
+
+/* ---------- 帮助文档 ---------- */
+function renderHelp(){
+  const content=dataNoticeHtml()+
+    '<div class="card doc-sec"><h3>🚀 快速上手流程</h3><ol class="step-list">'+
+      '<li><b>初始化管理员</b>：首次打开点「正式使用」设置管理员用户名与密码（不预设账号）</li>'+
+      '<li><b>创建年级班级</b>：组织与人员 → 一键建高一/高二/高三 → 批量新增班级</li>'+
+      '<li><b>导入学生</b>：学生账号管理新增或批量导入，选择班级与选科组合</li>'+
+      '<li><b>录入成绩</b>：成绩管理按考试批次录入 9 科分数，总分自动计算</li>'+
+      '<li><b>审核生效</b>：班主任提交的成绩需管理员 / 年级主任审核后学生端才显示</li>'+
+    '</ol></div>'+
+    '<div class="card doc-sec"><h3>👤 角色权限说明</h3><ul class="feature-list">'+
+      '<li><b>管理员</b>：全部功能，含组织人员、系统维护、系统日志、板块开放管理、数据备份</li>'+
+      '<li><b>年级主任 / 教务处主任</b>：全校或本年级成绩查看、成绩审核、接收作弊反馈、发消息、只读职称奖项</li>'+
+      '<li><b>班主任</b>：本班学生与成绩、提交成绩待审核、写评语、审批成绩查看申请、反馈作弊</li>'+
+      '<li><b>学生</b>：仅本人成绩、趋势、评语、消息、奖项、违纪记录，可申请重置密码</li>'+
+    '</ul></div>'+
+    '<div class="card doc-sec"><h3>🔄 核心业务流程</h3><ul class="feature-list">'+
+      '<li><b>成绩审核</b>：班主任新增/修改/删除 → 提交申请 → 管理员或年级主任通过/驳回 → 学生端生效</li>'+
+      '<li><b>作弊反馈</b>：班主任反馈本班（可分科）→ 年级主任接收或驳回 → 确认后学生端逐科红框标注</li>'+
+      '<li><b>板块开放管理</b>：全局开关 → 按角色覆盖 → 按用户例外；未开放显示 🚫 与联系管理员提示</li>'+
+      '<li><b>维护模式</b>：设定自动关闭时间、管理人员登录开关、特定学生限时访问白名单；登录页滚动字幕显示时间</li>'+
+    '</ul></div>'+
+    '<div class="card"><h3>❓ 常见问题 FAQ</h3>'+
+      '<div class="faq-item"><div class="q">Q：换电脑数据不见了怎么办？</div><div class="a">A：必须提前导出 JSON 备份，在新电脑用「数据分享 → 粘贴文本导入」或系统维护中的备份恢复。</div></div>'+
+      '<div class="faq-item"><div class="q">Q：清除缓存数据丢失能恢复吗？</div><div class="a">A：不能，只能导入备份文件；本系统无服务器、无任何云端副本。</div></div>'+
+      '<div class="faq-item"><div class="q">Q：可以多人协同使用吗？</div><div class="a">A：无后端，需互相导入导出 JSON 文件传递数据。</div></div>'+
+      '<div class="faq-item"><div class="q">Q：忘记密码怎么办？</div><div class="a">A：本地演示系统，管理员可重置学生 / 管理人员密码；管理员密码丢失只能清空数据重新初始化。</div></div>'+
+    '</div>';
+  mount(docPage('帮助文档','首页 / 帮助文档',content));
+}
+
+/* ---------- 更新日志 ---------- */
+function renderChangelog(){
+  const items=[
+    ['v2.0.0 · '+BUILD_TIME,'GitHub Pages 静态托管适配：欢迎首页、内存演示模式、第三方库本地化（Chart.js / html2pdf / xlsx）、帮助文档、更新日志、数据分享、备份校验、全局设置、学期管理、数据快照、PDF / Excel 导出、PWA 离线支持'],
+    ['v1.9.0','二级菜单六大功能分类，板块开放管理（全局 / 按角色 / 按用户 / 批量）与未开放禁止提示'],
+    ['v1.8.0','维护模式定时自动关闭、登录页滚动维护字幕、管理人员登录开关、学生限时访问白名单、登录页系统公告'],
+    ['v1.7.0','系统维护、学生密码重置申请、全量系统日志'],
+    ['v1.6.0','班主任提交成绩审核流程、学生端「成绩正在审核中」'],
+    ['v1.5.0','作弊记录按科目分别标注、考试预告、工作台实时时钟'],
+    ['v1.4.0','批量删除学生、管理人员联系方式、一键批量新增班级、班级自然排序'],
+    ['v1.0.0','单文件纯前端成绩管理系统：多角色、成绩、统计、公告、选科排名']
+  ];
+  const content=dataNoticeHtml()+
+    '<div class="card"><h2>当前版本</h2><div class="grid g3">'+
+      '<div class="stat"><div class="k">版本号</div><div class="v small">'+esc(APP_VERSION)+'</div></div>'+
+      '<div class="stat"><div class="k">构建时间</div><div class="v small">'+esc(BUILD_TIME)+'</div></div>'+
+      '<div class="stat"><div class="k">运行方式</div><div class="v small">纯前端 / 本地存储</div></div>'+
+    '</div><p class="hint" style="margin-top:10px">数据仅保存在当前浏览器，清除缓存/换设备会丢失，请定期导出备份。</p>'+
+    '<a class="btn primary" href="'+esc(ISSUES_URL)+'" target="_blank" rel="noopener" style="margin-top:10px">💬 提交反馈（GitHub Issues）</a></div>'+
+    '<div class="card"><h2>版本更新历史</h2>'+items.map(([v,t])=>
+      '<div class="log-ver"><h3>'+esc(v)+'</h3><ul><li>'+esc(t)+'</li></ul></div>').join('')+'</div>';
+  mount(docPage('更新日志','首页 / 更新日志',content));
+}
+
+/* ---------- 数据分享：备份 JSON ↔ 纯文本 ---------- */
+function renderShare(){
+  if(session&&session.role==='student'){
+    toast('权限不足，已返回学生首页','err'); setHash('#/student'); return;
+  }
+  if(DEMO) return demoLockedPage('数据分享');
+  const content=dataNoticeHtml()+
+    '<div class="card"><h2>导出为纯文本</h2>'+
+      '<p class="hint">把完整备份 JSON 转为纯文本，可复制到剪贴板发送给同事；全程浏览器本地完成，不上传任何服务器。</p>'+
+      '<div style="display:flex;gap:9px;flex-wrap:wrap;margin:12px 0">'+
+        '<button class="btn primary" id="sh-gen">生成备份文本</button>'+
+        '<button class="btn ghost" id="sh-copy">复制到剪贴板</button>'+
+        '<button class="btn ghost" id="sh-json">导出 JSON 文件</button>'+
+      '</div>'+
+      '<textarea class="share-area" id="sh-out" placeholder="点「生成备份文本」后显示 JSON 内容"></textarea>'+
+    '</div>'+
+    '<div class="card"><h2>粘贴文本导入数据</h2>'+
+      '<p class="hint">粘贴由本系统导出的完整备份 JSON 文本，先做版本与完整性校验，再二次确认恢复。'+
+      '<b style="color:var(--danger)">恢复将覆盖当前所有本地数据</b>。</p>'+
+      '<textarea class="share-area" id="sh-in" placeholder="在此粘贴备份 JSON 文本"></textarea>'+
+      '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:12px">'+
+        '<button class="btn primary" id="sh-validate">校验备份</button>'+
+        '<button class="btn danger" id="sh-restore">校验并恢复</button>'+
+      '</div><div class="err" id="sh-err" style="margin-top:8px"></div>'+
+      '<div id="sh-msg" class="hint" style="margin-top:8px"></div>'+
+    '</div>';
+  mount(docPage('数据分享','首页 / 数据分享',content));
+  const parseIn=()=>{
+    try{ return JSON.parse($('sh-in').value.trim()); }
+    catch(e){ $('sh-err').textContent='JSON 解析失败：'+e.message; return null; }
+  };
+  $('sh-gen').onclick=()=>{
+    $('sh-out').value=JSON.stringify(buildFullBackup(),null,2);
+    $('sh-msg').textContent='已生成备份文本（含 '+DB.students.length+' 名学生、'+DB.scores.length+' 条成绩）。';
+    logAct('生成备份文本','数据分享页生成完整备份纯文本','导出');
+  };
+  $('sh-copy').onclick=async()=>{
+    if(!$('sh-out').value.trim()) return toast('请先生成备份文本','err');
+    const t=$('sh-out').value;
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText) await navigator.clipboard.writeText(t);
+      else{ const ta=$('sh-out'); ta.select(); document.execCommand('copy'); }
+      toast('已复制到剪贴板','ok');
+    }catch(e){ toast('复制失败，请手动全选文本复制','err'); }
+  };
+  $('sh-json').onclick=()=>{ if(downloadJSON('完整备份.json',buildFullBackup())!==false) toast('已导出完整备份','ok'); };
+  $('sh-validate').onclick=()=>{
+    const d=parseIn(); if(!d)return;
+    const chk=validateBackup(d);
+    $('sh-msg').innerHTML=chk.ok?
+      '✅ '+esc(chk.msg)+'：版本 v'+esc(String(chk.version))+'，导出时间 '+esc(String(chk.exportedAt)):
+      '<span style="color:var(--danger)">❌ '+esc(chk.msg)+'</span>';
+  };
+  $('sh-restore').onclick=async()=>{
+    $('sh-err').textContent='';
+    const d=parseIn(); if(!d)return;
+    const chk=validateBackup(d);
+    if(!chk.ok){ $('sh-err').textContent=chk.msg; return; }
+    await restoreBackupData(d);
+  };
+}
+
+/* ---------- 全局设置（所有登录角色可见，演示模式只读） ---------- */
+function renderSettings(){
+  if(DEMO) return demoLockedPage('全局设置');
+  const u=uiSettings();
+  const content=dataNoticeHtml()+
+    '<div class="card"><h2>界面与导出设置</h2>'+
+      '<div class="settings-row"><div><b>主题模式</b><div class="hint">亮色 / 暗黑，基于原有 CSS 变量切换</div></div>'+
+        '<select id="se-theme"><option value="light"'+(u.theme==='light'?' selected':'')+'>亮色</option>'+
+        '<option value="dark"'+(u.theme==='dark'?' selected':'')+'>暗黑</option></select></div>'+
+      '<div class="settings-row"><div><b>表格密度</b><div class="hint">紧凑 / 标准 / 宽松</div></div>'+
+        '<select id="se-density"><option value="compact"'+(u.density==='compact'?' selected':'')+'>紧凑</option>'+
+        '<option value="normal"'+(u.density==='normal'?' selected':'')+'>标准</option>'+
+        '<option value="loose"'+(u.density==='loose'?' selected':'')+'>宽松</option></select></div>'+
+      '<div class="settings-row"><div><b>默认导出文件名前缀</b><div class="hint">JSON / PDF / Excel 文件名统一前缀</div></div>'+
+        '<input id="se-prefix" value="'+esc(u.exportPrefix)+'" style="max-width:220px"></div>'+
+      '<div class="err" id="se-err"></div>'+
+      '<button class="btn primary" id="se-save" style="margin-top:12px">保存设置</button>'+
+    '</div>'+
+    '<div class="card"><h2>本地存储提醒</h2><p class="hint">设置本身同样只保存在当前浏览器，'+
+      '清除缓存/换设备会丢失，请定期导出备份。GitHub Pages 不会保存任何数据。</p></div>';
+  mount(page('全局设置','首页 / 全局设置',content));
+  $('se-save').onclick=()=>{
+    const prefix=$('se-prefix').value.trim();
+    if(!prefix) return $('se-err').textContent='导出文件名前缀不能为空';
+    DB.settings.ui={theme:val('se-theme')==='dark'?'dark':'light',
+      density:['compact','normal','loose'].includes(val('se-density'))?val('se-density'):'normal',
+      exportPrefix:prefix};
+    save('settings'); applyUiSettings();
+    logAct('修改全局设置','主题 / 表格密度 / 导出文件名前缀','维护');
+    toast('设置已保存（仅保存在当前浏览器）','ok'); renderSettings();
+  };
+}
+
+/* ---------- 学期管理（新增字段，历史成绩归为「未分类学期」） ---------- */
+function renderTerms(){
+  if(!Array.isArray(DB.terms)||!DB.terms.length) DB.terms=[UNCLASSIFIED_TERM];
+  const rows=DB.terms.map(t=>{
+    const cnt=DB.scores.filter(r=>(r.term||UNCLASSIFIED_TERM)===t).length;
+    return '<tr><td><b>'+esc(t)+'</b></td><td>'+cnt+' 条成绩</td>'+
+      '<td>'+(t===UNCLASSIFIED_TERM?'<span class="badge soft">系统默认</span>':
+        '<div class="ops"><button class="btn ghost sm" data-tredit="'+esc(t)+'">重命名</button>'+
+        '<button class="btn ghost sm" style="color:var(--danger)" data-trdel="'+esc(t)+'">删除</button></div>')+'</td></tr>';
+  }).join('');
+  const content=dataNoticeHtml()+
+    '<div class="card"><h2>新增学期</h2>'+
+      '<div class="grid g2"><div class="field"><label>学期名称</label>'+
+        '<input id="tr-name" placeholder="如：2026-2027学年 第一学期"></div>'+
+        '<div class="field"><label>&nbsp;</label><button class="btn primary" id="tr-add">添加学期</button></div></div>'+
+      '<div class="err" id="tr-err"></div>'+
+      '<p class="hint">新增学期后可在成绩录入、导入与统计/榜单筛选中选用；历史成绩保持「未分类学期」不丢失。</p>'+
+    '</div>'+
+    '<div class="card"><h2>学期列表 <span class="tag">共 '+DB.terms.length+' 个</span></h2>'+
+      '<div class="table-scroll"><table><thead><tr><th>学期</th><th>关联成绩</th><th>操作</th></tr></thead>'+
+      '<tbody>'+rows+'</tbody></table></div></div>';
+  mount(page('学期管理','首页 / 学期管理',content));
+  $('tr-add').onclick=()=>{
+    const n=val('tr-name');
+    if(!n) return $('tr-err').textContent='请输入学期名称';
+    if(DB.terms.includes(n)) return $('tr-err').textContent='该学期已存在';
+    DB.terms.push(n); save('terms');
+    logAct('新增学期',n,'维护'); toast('学期已添加','ok'); renderTerms();
+  };
+  document.querySelectorAll('[data-tredit]').forEach(b=>b.onclick=()=>{
+    const old=b.dataset.tredit;
+    openModal({title:'重命名学期',width:460,okText:'保存',
+      body:'<div class="field"><label>新名称</label><input id="tre-name" value="'+esc(old)+'"></div><div class="err" id="tre-err"></div>',
+      onOk(root){
+        const nn=root.querySelector('#tre-name').value.trim();
+        if(!nn){ root.querySelector('#tre-err').textContent='名称不能为空'; return false; }
+        if(nn!==old&&DB.terms.includes(nn)){ root.querySelector('#tre-err').textContent='该学期已存在'; return false; }
+        DB.terms=DB.terms.map(t=>t===old?nn:t);
+        DB.scores.forEach(r=>{ if((r.term||UNCLASSIFIED_TERM)===old) r.term=nn; });
+        save('terms'); save('scores');
+        logAct('重命名学期',old+' → '+nn,'维护'); toast('已重命名','ok'); renderTerms(); return true;
+      }});
+  });
+  document.querySelectorAll('[data-trdel]').forEach(b=>b.onclick=async()=>{
+    const t=b.dataset.trdel;
+    if(!await confirmDialog('删除学期','删除后该学期下的成绩将归入「'+UNCLASSIFIED_TERM+'」，成绩本身不删除。','确认删除'))return;
+    DB.terms=DB.terms.filter(x=>x!==t);
+    DB.scores.forEach(r=>{ if(r.term===t) r.term=UNCLASSIFIED_TERM; });
+    save('terms'); save('scores');
+    logAct('删除学期',t+'（关联成绩归入未分类学期）','维护'); toast('已删除','ok'); renderTerms();
+  });
+}
+
+/* ---------- 浏览器内数据快照（最多 5 个，可一键回滚） ---------- */
+function renderSnapshots(){
+  if(DEMO) return demoLockedPage('数据快照');
+  const rows=DB.snapshots.map(s=>
+    '<div class="snap-item"><b>'+esc(s.name||'快照')+'</b>'+
+      '<span class="hint">'+esc(new Date(s.at).toLocaleString())+'</span>'+
+      '<span class="hint">学生 '+((s.data&&s.data.students)||[]).length+' 人 ｜ 成绩 '+((s.data&&s.data.scores)||[]).length+' 条</span>'+
+      '<div class="ops" style="margin-left:auto">'+
+        '<button class="btn primary sm" data-snrestore="'+esc(s.id)+'">回滚</button>'+
+        '<button class="btn ghost sm" style="color:var(--danger)" data-sndel="'+esc(s.id)+'">删除</button>'+
+      '</div></div>').join('')||'<div class="empty">暂无快照，点上方按钮创建</div>';
+  const content=dataNoticeHtml()+
+    '<div class="card"><h2>创建快照 <span class="tag">最多保留 5 个</span></h2>'+
+      '<p class="hint">快照保存在同一个浏览器的 LocalStorage 中，属于临时快速备份；'+
+      '<b>清除浏览器缓存同样会丢失</b>，长期保存请导出 JSON 备份文件。</p>'+
+      '<div class="grid g2" style="margin-top:12px"><div class="field"><label>快照名称</label>'+
+        '<input id="sn-name" placeholder="如：录入成绩前"></div>'+
+        '<div class="field"><label>&nbsp;</label><button class="btn primary" id="sn-add">保存当前快照</button></div></div>'+
+      '<div class="err" id="sn-err"></div></div>'+
+    '<div class="card"><h2>快照列表 <span class="tag">'+DB.snapshots.length+' / 5</span></h2>'+rows+'</div>';
+  mount(page('数据快照','首页 / 数据快照',content));
+  $('sn-add').onclick=()=>{
+    if(DB.snapshots.length>=5) return $('sn-err').textContent='最多 5 个快照，请先删除旧快照';
+    DB.snapshots.push({id:uid(),name:val('sn-name')||('快照 '+new Date().toLocaleString()),
+      at:Date.now(),data:buildFullBackup()});
+    save('snapshots'); logAct('创建数据快照','共 '+DB.snapshots.length+' 个','维护');
+    toast('快照已保存','ok'); renderSnapshots();
+  };
+  document.querySelectorAll('[data-sndel]').forEach(b=>b.onclick=async()=>{
+    if(!await confirmDialog('删除快照','该快照将被永久删除。','确认删除'))return;
+    DB.snapshots=DB.snapshots.filter(s=>s.id!==b.dataset.sndel); save('snapshots');
+    toast('已删除','ok'); renderSnapshots();
+  });
+  document.querySelectorAll('[data-snrestore]').forEach(b=>b.onclick=async()=>{
+    const s=DB.snapshots.find(x=>x.id===b.dataset.snrestore); if(!s)return;
+    if(!await confirmDialog('回滚快照 · 二次确认',
+      '<b style="color:var(--danger)">恢复将覆盖当前所有本地数据</b>，当前数据不可恢复。','确认回滚'))return;
+    await restoreBackupData(s.data);
+  });
+}
+
+/* ---------- 学生端打印视图（隐藏所有操作按钮，仅保留成绩内容） ---------- */
+/** 自包含 inline 样式的个人成绩单（去菜单/按钮，仅成绩内容，供 PDF 导出） */
+function studentReportPdfInner(){
+  const me=stuOf(session.id)||{};
+  const rows=effectiveScores().filter(r=>r.studentId===session.id)
+    .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const head='<div style="margin-bottom:14px;font-size:13px;line-height:1.9">'+
+    '<b>姓名：</b>'+esc(me.name||session.name||'—')+'　<b>班级：</b>'+esc(classNameOf(me))+
+    '　<b>年级：</b>'+esc(gradeOf(me))+'　<b>选科组合：</b>'+esc(comboName(me))+'</div>';
+  if(!rows.length) return head+'<p style="font-size:13px">暂无已生效成绩记录。</p>';
+  const subs=['语文','数学','英语'].concat((me.combo||[]));
+  const th='<th style="border:1px solid #cbd5e1;background:#e8eefc;padding:6px 8px;font-size:12px;text-align:left;white-space:nowrap">';
+  const td='<td style="border:1px solid #cbd5e1;padding:6px 8px;font-size:12px;white-space:nowrap">';
+  const table='<table style="width:100%;border-collapse:collapse;margin-bottom:12px">'+
+    '<thead><tr>'+th+'考试</th>'+th+'日期</th>'+th+'学期</th>'+
+    subs.map(s=>th+s+'</th>').join('')+th+'总分</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr>'+td+esc(r.exam)+'</td>'+td+esc(r.date)+'</td>'+
+      td+esc(r.term||UNCLASSIFIED_TERM)+'</td>'+
+      subs.map(s=>td+(typeof r.scores[s]==='number'?fmtNum(r.scores[s]):'—')+'</td>').join('')+
+      td+'<b>'+fmtNum(r.total)+'</b></td></tr>').join('')+'</tbody></table>';
+  return head+table+'<p style="font-size:12px;color:#64748b">共 '+rows.length+
+    ' 次已生效考试；本成绩单在浏览器本地生成，不上传服务器。</p>';
+}
+function studentScoreTableHtml(){
+  const rows=effectiveScores().filter(r=>r.studentId===session.id)
+    .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  if(!rows.length) return '<div class="card"><div class="empty">暂无已生效成绩</div></div>';
+  return rows.map(r=>{
+    const s=stuOf(session.id)||{};
+    const show=['语文','数学','英语'].concat((s.combo||[]));
+    const cells=show.map(sub=>'<div class="subj"><div class="n">'+esc(sub)+'</div>'+
+      '<div class="v">'+esc(r.scores[sub]===undefined||r.scores[sub]===null?'—':String(r.scores[sub]))+'</div></div>').join('');
+    return '<div class="card"><h2>'+esc(r.exam)+' <span class="hint">'+esc(r.date)+' ｜ '+esc(r.term||UNCLASSIFIED_TERM)+'</span></h2>'+
+      '<div class="subj-grid">'+cells+'</div>'+
+      '<p style="margin-top:10px"><b>总分：'+fmtNum(r.total)+'</b></p></div>';
+  }).join('');
+}
+function renderStudentPrint(){
+  const me=stuOf(session.id)||{};
+  const content=dataNoticeHtml()+
+    '<div class="card no-print"><h2>打印成绩单</h2>'+
+      '<p class="hint">本视图已隐藏菜单与操作按钮，仅保留成绩内容。点下方按钮可用浏览器「打印 / 另存为 PDF」，'+
+      '也可返回「我的成绩」一键导出 PDF。</p>'+
+      '<button class="btn primary" id="pr-print">🖨 打印 / 另存为 PDF</button> '+
+      '<button class="btn ghost" id="pr-pdf">本地 PDF 导出</button> '+
+      '<a class="btn ghost" href="#/student">返回我的成绩</a></div>'+
+    '<div id="printable-scores"><div class="card"><h2>'+esc(me.name||session.name)+' · 成绩单</h2>'+
+      '<p class="hint">班级：'+esc(classNameOf(me))+' ｜ 年级：'+esc(gradeOf(me))+
+      ' ｜ 选科：'+esc(comboName(me))+'</p></div>'+studentScoreTableHtml()+'</div>';
+  mount(page('打印成绩单','首页 / 打印成绩单',content));
+  $('pr-print').onclick=()=>{ document.body.classList.add('print-view'); window.print();
+    setTimeout(()=>document.body.classList.remove('print-view'),800); };
+  $('pr-pdf').onclick=()=>pdfFromSelector('#printable-scores','个人成绩单');
+}
+
 /* ----- 管理员总览 ----- */
 function renderAdminHome(){
   const recent=[...effectiveScores()].sort((a,b)=>b.createdAt-a.createdAt).slice(0,5);
@@ -2068,6 +2954,7 @@ function renderAdminHome(){
   const cheatConfirmed=DB.cheating.filter(c=>c.status==='confirmed').length;
   const cheatPending=DB.cheating.filter(c=>c.status==='pending').length;
   const content=clockCardHtml()+
+    backupReminderHtml()+
     '<div class="stat-grid">'+
       infoStat('年级数',DB.grades.length)+infoStat('班级数',DB.classes.length)+
       infoStat('学生账号',DB.students.length)+infoStat('管理人员',DB.staff.length)+
@@ -2215,8 +3102,11 @@ function bindHeadReport(){
 }
 /** 独立页：班级排名成绩单 */
 function renderHeadReport(){
-  mount(page('班级排名成绩单','首页 / 班级排名成绩单',headReportCard(false)));
+  mount(page('班级排名成绩单','首页 / 班级排名成绩单',
+    dataNoticeHtml()+headReportCard(false)+
+    '<button class="btn ghost sm no-print" id="hr-pdf" style="margin-bottom:18px">导出班级排名成绩单 PDF</button>'));
   bindHeadReport();
+  $('hr-pdf').onclick=()=>pdfFromSelector('#headReportCard','班级排名成绩单');
 }
 
 /* ----- 学校领导 / 班主任 工作台 ----- */
@@ -2241,6 +3131,7 @@ function renderStaffHome(){
   const cheatRows=visibleCheating();
   const cheatConfirmed=cheatRows.filter(c=>c.status==='confirmed').length;
   const content=clockCardHtml()+
+    backupReminderHtml()+
     '<div class="stat-grid">'+
       infoStat('可见学生',mine.length)+infoStat('可见成绩',myScores.length)+
       infoStat('考试批次',batches.length)+infoStat('已写评语',myComments)+
@@ -2953,12 +3844,16 @@ function scoreFieldsHtml(p,rec){
     return '<div class="field"><label>'+sub+'（满分'+maxOf(sub)+'）</label>'+
       '<input class="inp" id="'+p+'-s-'+sub+'" value="'+v+'" placeholder="0~'+maxOf(sub)+'，留空为未考" inputmode="decimal"></div>';
   }).join('');
+  // 【新增】学期下拉：历史成绩默认「未分类学期」，可在「学期管理」维护
+  const termOpts=(Array.isArray(DB.terms)&&DB.terms.length?DB.terms:[UNCLASSIFIED_TERM]).map(t=>
+    '<option value="'+esc(t)+'"'+((rec.term||UNCLASSIFIED_TERM)===t?' selected':'')+'>'+esc(t)+'</option>').join('');
   return ''+
-    '<div class="grid g3">'+
+    '<div class="grid g4">'+
       '<div class="field"><label>学生</label><select id="'+p+'-stu">'+stuOpts+'</select></div>'+
       '<div class="field"><label>考试名称</label><select id="'+p+'-exam">'+examOpts+'</select>'+
         '<input id="'+p+'-examCustom" class="inp" style="margin-top:6px;display:none" placeholder="自定义考试名称" value="'+esc(custom||'')+'"></div>'+
       '<div class="field"><label>考试日期</label><input type="date" id="'+p+'-date" value="'+esc(rec.date||today())+'"></div>'+
+      '<div class="field"><label>所属学期</label><select id="'+p+'-term">'+termOpts+'</select></div>'+
     '</div>'+
     '<h3>各科分数（语数英 150 分，其余六科 100 分；非数字会提示）</h3>'+
     '<p class="hint" id="'+p+'-combo" style="margin-bottom:9px"></p>'+
@@ -3017,7 +3912,8 @@ function collectScoreForm(p){
   const allowed=allowedSubjects(s);
   const extra=SUBJECTS.filter(sub=>!allowed.includes(sub)&&typeof scores[sub]==='number');
   if(extra.length) return fail('该生选科为'+comboName(s)+'，不能录入非选科科目：'+extra.join('、')+'，请清空后再保存');
-  return {ok:true,data:{studentId,exam,date,scores,total:totalOf(scores)}};
+  const term=val(p+'-term')||UNCLASSIFIED_TERM;   // 【新增】考试批次绑定学期
+  return {ok:true,data:{studentId,exam,date,term,scores,total:totalOf(scores)}};
 }
 function renderAdminScores(){
   const readOnly=session.role==='leader';
@@ -3029,6 +3925,9 @@ function renderAdminScores(){
   // 管理端筛选下拉包含待审核考试名（已驳回除外），学生端与统计只用已生效批次
   const examOpts='<option value="">全部考试</option>'+manageExams().map(e=>
     '<option value="'+esc(e)+'"'+(scoreFilter.exam===e?' selected':'')+'>'+esc(e)+'</option>').join('');
+  // 【新增】学期筛选
+  const termOpts='<option value="">全部学期</option>'+(Array.isArray(DB.terms)?DB.terms:[UNCLASSIFIED_TERM]).map(t=>
+    '<option value="'+esc(t)+'"'+(scoreFilter.term===t?' selected':'')+'>'+esc(t)+'</option>').join('');
   const addCard=readOnly?'':
     '<div class="card"><h2>'+(isHead?'提交成绩（需审核）':'新增成绩')+' <span class="tag">总分自动计算</span></h2>'+
       (isHead?'<div class="review-bar">⏳ 班主任提交的成绩不会立即显示给学生，需 <b>管理员</b> 或 <b>年级主任</b> 在「成绩审核」中通过后生效；提交后学生端显示「成绩正在审核中」。</div>':'')+
@@ -3042,13 +3941,14 @@ function renderAdminScores(){
   const content=addCard+
     '<div class="card"><h2>'+(readOnly?'成绩记录（只读）':'全部成绩记录')+' <span class="tag" id="a-count"></span></h2>'+
       (isHead?'<p class="hint" style="margin-bottom:10px">对已生效成绩的「编辑 / 删除」同样需提交审核；审核通过前学生端仍显示原成绩并提示审核中。</p>':'')+
-      '<div class="grid g3" style="margin-bottom:14px">'+
+      '<div class="grid g4" style="margin-bottom:14px">'+
         '<div class="field"><label>按班级筛选</label><select id="f-class">'+classOpts+'</select></div>'+
         '<div class="field"><label>按考试名称筛选</label><select id="f-exam">'+examOpts+'</select></div>'+
+        '<div class="field"><label>按学期筛选</label><select id="f-term">'+termOpts+'</select></div>'+
         '<div class="field"><label>&nbsp;</label><button class="btn ghost" id="f-clear">重置筛选</button></div>'+
       '</div>'+
       '<div class="table-scroll"><table><thead><tr>'+
-        '<th>日期</th><th>考试</th><th>学生</th><th>班级</th><th>年级</th><th>选科</th>'+
+        '<th>日期</th><th>考试</th><th>学期</th><th>学生</th><th>班级</th><th>年级</th><th>选科</th>'+
         SUBJECTS.map(s=>'<th>'+s+'</th>').join('')+'<th>总分</th><th>审核状态</th><th>违纪标注</th>'+(readOnly?'':'<th>操作</th>')+
       '</tr></thead><tbody id="scoreTableBody"></tbody></table></div>'+
     '</div>';
@@ -3079,7 +3979,8 @@ function renderAdminScores(){
   }
   $('f-class').onchange=e=>{ scoreFilter.classId=e.target.value; refreshScoreTable(); };
   $('f-exam').onchange=e=>{ scoreFilter.exam=e.target.value; refreshScoreTable(); };
-  $('f-clear').onclick=()=>{ scoreFilter={classId:'',exam:''}; renderAdminScores(); };
+  if($('f-term')) $('f-term').onchange=e=>{ scoreFilter.term=e.target.value; refreshScoreTable(); };
+  $('f-clear').onclick=()=>{ scoreFilter={classId:'',exam:'',term:''}; renderAdminScores(); };
 }
 function filteredScores(){
   return DB.scores.filter(r=>{
@@ -3087,6 +3988,7 @@ function filteredScores(){
     const s=stuOf(r.studentId);
     if(scoreFilter.classId&&classIdOf(s)!==scoreFilter.classId) return false;
     if(scoreFilter.exam&&r.exam!==scoreFilter.exam) return false;
+    if(scoreFilter.term&&(r.term||UNCLASSIFIED_TERM)!==scoreFilter.term) return false;  // 【新增】学期维度
     return true;
   }).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
 }
@@ -3116,7 +4018,8 @@ function refreshScoreTable(){
         btns.push('<span class="badge pending">申请已提交</span>');
       ops='<td><div class="ops">'+btns.join('')+'</div></td>';
     }
-    return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.exam)+'</td><td>'+esc(s.name||'已删除学生')+'</td>'+
+    return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.exam)+'</td><td>'+esc(r.term||UNCLASSIFIED_TERM)+'</td>'+
+      '<td>'+esc(s.name||'已删除学生')+'</td>'+
       '<td>'+esc(classNameOf(s))+'</td><td>'+esc(gradeOf(s))+'</td><td>'+esc(comboName(s))+'</td>'+
       SUBJECTS.map(sub=>'<td>'+(typeof r.scores[sub]==='number'?fmtNum(r.scores[sub]):'—')+'</td>').join('')+
       '<td><b>'+fmtNum(r.total)+'</b></td>'+
@@ -3402,24 +4305,28 @@ function renderAdminStats(){
   const visibleClassIds=new Set(visibleStudents().map(classIdOf));
   const classOpts=allClassesSorted().filter(c=>visibleClassIds.has(c.id)).map(c=>
     '<option value="'+esc(c.id)+'">'+esc(classLabel(c))+'</option>').join('');
-  const examOpts='<option value="">全部考试</option>'+allExams().map(e=>'<option value="'+esc(e)+'">'+esc(e)+'</option>').join('');
-  const batchOpts=allBatches().map(b=>'<option value="'+esc(b.exam+'|'+b.date)+'">'+esc(b.exam+' · '+b.date)+'</option>').join('')
-    ||'<option value="">暂无考试批次</option>';
-  const content=
+  const term=curPageTerm();
+  const examOpts='<option value="">全部考试</option>'+examsOfTerm(term).map(e=>'<option value="'+esc(e)+'">'+esc(e)+'</option>').join('');
+  const batchOpts=batchOptsHtml(term);
+  const termField='<div class="field"><label>学期</label><select id="st-term">'+termSelectHtml('st-term',term)+'</select></div>';
+  const content=dataNoticeHtml()+
     '<div class="card"><h2>单科统计 <span class="tag">平均分 / 最高分 / 最低分</span></h2>'+
-      '<div class="grid g2" style="margin-bottom:14px">'+
+      '<div class="grid g3" style="margin-bottom:14px">'+
+        termField+
         '<div class="field"><label>考试名称</label><select id="st-exam">'+examOpts+'</select></div>'+
         '<div class="field"><label>班级</label><select id="st-class"><option value="">全部班级（权限内）</option>'+classOpts+'</select></div>'+
-      '</div><div id="st-result"></div></div>'+
+      '</div><div id="st-result"></div>'+
+      '<button class="btn ghost sm no-print" id="st-pdf" style="margin-top:12px">导出单科统计 PDF</button></div>'+
     '<div class="card"><h2>班级总分排名</h2>'+
       '<div class="grid g2" style="margin-bottom:14px">'+
         '<div class="field"><label>考试批次</label><select id="rk-batch">'+batchOpts+'</select></div>'+
         '<div class="field"><label>班级</label><select id="rk-class">'+classOpts+'</select></div>'+
-      '</div><div id="rk-result"></div></div>';
+      '</div><div id="rk-result"></div>'+
+      '<button class="btn ghost sm no-print" id="rk-pdf" style="margin-top:12px">导出班级排名 PDF</button></div>';
   mount(page('统计分析','首页 / 统计分析',content));
   const computeStats=()=>{
     const ex=val('st-exam'),cl=val('st-class');
-    const list=effectiveScores().filter(r=>{
+    const list=byTerm(effectiveScores(),term).filter(r=>{
       if(!visibleScore(r))return false;
       if(ex&&r.exam!==ex)return false;
       if(cl&&classIdOf(stuOf(r.studentId)||{})!==cl)return false;
@@ -3440,7 +4347,7 @@ function renderAdminStats(){
     const b=val('rk-batch'),cl=val('rk-class');
     if(!b||!cl){ $('rk-result').innerHTML='<div class="empty">请先录入成绩并选择考试批次与班级</div>'; return; }
     const [exam,date]=b.split('|');
-    const list=effectiveScores().filter(r=>r.exam===exam&&r.date===date&&visibleScore(r)&&
+    const list=byTerm(effectiveScores(),term).filter(r=>r.exam===exam&&r.date===date&&visibleScore(r)&&
       classIdOf(stuOf(r.studentId)||{})===cl);
     const clLabel=classLabel(DB.classes.find(c=>c.id===cl)||null);
     if(!list.length){ $('rk-result').innerHTML='<div class="empty">该班级本次考试暂无可见成绩记录</div>'; return; }
@@ -3458,14 +4365,16 @@ function renderAdminStats(){
   };
   $('st-exam').onchange=computeStats;$('st-class').onchange=computeStats;
   $('rk-batch').onchange=computeRank;$('rk-class').onchange=computeRank;
+  bindTermSelect('st-term',renderAdminStats);
+  $('st-pdf').onclick=()=>pdfFromSelector('#st-result','单科统计');
+  $('rk-pdf').onclick=()=>pdfFromSelector('#rk-result','班级总分排名');
   computeStats();computeRank();
 }
 
 /* ----- 选科年级排名（管理角色）：年级第一 / 班级第一姓名 ----- */
 function renderRanking(){
-  const batches=allBatches();
-  const batchOpts=batches.map(b=>'<option value="'+esc(b.exam+'|'+b.date)+'">'+esc(b.exam+' · '+b.date)+'</option>').join('')
-    ||'<option value="">暂无考试批次</option>';
+  const term=curPageTerm();
+  const batchOpts=batchOptsHtml(term);
   // 年级下拉 = 已登记年级 ∪ 学生实际所属年级（兼容旧数据迁移产生的年级）
   const gradeSet=new Set(DB.grades);
   DB.students.forEach(s=>gradeSet.add(gradeOf(s)));
@@ -3480,14 +4389,16 @@ function renderRanking(){
       :'<option value="">暂无选科组合</option>');
   const limitTip=headLimited
     ? '<div class="notice" style="color:var(--warn)">🔒 管理员未开放其它选科：仅可查看本班涉及选科组合的班级第一与年级第一。可在班主任工作台「班级排名成绩单」查看本班各科第一。</div>':'';
-  const content=limitTip+
-    '<div class="card"><h2>筛选条件 <span class="tag">按年级 + 选科组合排名</span></h2>'+
-      '<div class="grid g3">'+
+  const content=dataNoticeHtml()+limitTip+
+    '<div class="card"><h2>筛选条件 <span class="tag">按学期 + 年级 + 选科组合排名</span></h2>'+
+      '<div class="grid g4">'+
+        '<div class="field"><label>学期</label><select id="ra-term">'+termSelectHtml('ra-term',term)+'</select></div>'+
         '<div class="field"><label>考试批次</label><select id="ra-batch">'+batchOpts+'</select></div>'+
         '<div class="field"><label>年级</label><select id="ra-grade">'+gradeOpts+'</select></div>'+
         '<div class="field"><label>选科组合</label><select id="ra-combo">'+comboOpts+'</select></div>'+
       '</div></div>'+
-    '<div id="ra-hero"></div><div class="card"><h2>年级总分排名明细</h2><div id="ra-table"></div></div>';
+    '<div id="ra-hero"></div><div class="card"><h2>年级总分排名明细</h2><div id="ra-table"></div>'+
+      '<button class="btn ghost sm no-print" id="ra-pdf" style="margin-top:12px">导出年级排名 PDF</button></div>';
   mount(page('选科年级排名','首页 / 选科年级排名',content));
   const compute=()=>{
     const b=val('ra-batch'),g=val('ra-grade');
@@ -3495,7 +4406,7 @@ function renderRanking(){
     if(headLimited&&(!cb||!combos.includes(cb))) cb=combos[0]||'';
     if(!b||!g||!cb){ $('ra-hero').innerHTML=''; $('ra-table').innerHTML='<div class="empty">请先创建年级、班级并录入成绩</div>'; return; }
     const [exam,date]=b.split('|');
-    const d=rankingData(exam,date,g,cb);
+    const d=rankingData(exam,date,g,cb,term);
     const scope=cb==='__all__'?'（全部选科组合）':'（'+cb+'）';
     $('ra-hero').innerHTML=
       '<div class="hero-grid">'+
@@ -3515,6 +4426,8 @@ function renderRanking(){
         '<tbody>'+rows+'</tbody></table></div>':'<div class="empty">该条件下暂无成绩记录</div>');
   };
   ['ra-batch','ra-grade','ra-combo'].forEach(id=>$(id).onchange=compute);
+  bindTermSelect('ra-term',renderRanking);
+  $('ra-pdf').onclick=()=>pdfFromSelector('#ra-table','年级总分排名');
   compute();
 }
 
@@ -4012,25 +4925,27 @@ function renderStudentHonors(){
 
 /* ----- 单科榜单：班级前十 + 年级前五十 ----- */
 function renderSubjectTop(){
-  const batchOpts=allBatches().map(b=>
-    '<option value="'+esc(b.exam+'|'+b.date)+'">'+esc(b.exam+' · '+b.date)+'</option>').join('')
-    ||'<option value="">暂无考试批次</option>';
+  const term=curPageTerm();
+  const batchOpts=batchOptsHtml(term);
   const subjOpts=SUBJECTS.map(s=>'<option value="'+s+'">'+s+'（满分'+maxOf(s)+'）</option>').join('');
   const myClass=DB.classes.find(c=>c.id===session.classId);
   const limited=session.role==='head';   // 班主任只显示本班学生
-  const content=
-    '<div class="card"><h2>筛选条件</h2><div class="grid g2">'+
+  const content=dataNoticeHtml()+
+    '<div class="card"><h2>筛选条件</h2><div class="grid g3">'+
+      '<div class="field"><label>学期</label><select id="sp-term">'+termSelectHtml('sp-term',term)+'</select></div>'+
       '<div class="field"><label>考试批次</label><select id="sp-batch">'+batchOpts+'</select></div>'+
       '<div class="field"><label>科目</label><select id="sp-subj">'+subjOpts+'</select></div>'+
     '</div>'+(limited?'<p class="hint" style="margin-top:10px">仅显示本班学生'+(myClass?'（'+esc(classLabel(myClass))+'）':'')+'。</p>':'')+'</div>'+
-    '<div class="card"><h2>各班班级前十</h2><div id="sp-class"></div></div>'+
-    '<div class="card"><h2>年级前五十</h2><div id="sp-grade"></div></div>';
+    '<div class="card"><h2>各班班级前十</h2><div id="sp-class"></div>'+
+      '<button class="btn ghost sm no-print" id="sp-pdfc" style="margin-top:12px">导出班级前十 PDF</button></div>'+
+    '<div class="card"><h2>年级前五十</h2><div id="sp-grade"></div>'+
+      '<button class="btn ghost sm no-print" id="sp-pdfg" style="margin-top:12px">导出年级前五十 PDF</button></div>';
   mount(page('单科榜单','首页 / 单科榜单',content));
   const compute=()=>{
     const b=val('sp-batch'),sub=val('sp-subj');
     if(!b||!sub){ $('sp-class').innerHTML='<div class="empty">请先录入成绩</div>';$('sp-grade').innerHTML='<div class="empty">请先录入成绩</div>';return; }
     const [exam,date]=b.split('|');
-    const d=subjectTopData(exam,date,sub);
+    const d=subjectTopData(exam,date,sub,term);
     const mine=x=>!limited||(myClass&&x.classId===myClass.id);
     const cRows=d.classTop.filter(mine);
     const gRows=d.gradeTop.filter(mine);
@@ -4047,6 +4962,9 @@ function renderSubjectTop(){
       :'<div class="empty">暂无数据</div>');
   };
   ['sp-batch','sp-subj'].forEach(id=>$(id).onchange=compute);
+  bindTermSelect('sp-term',renderSubjectTop);
+  $('sp-pdfc').onclick=()=>pdfFromSelector('#sp-class','单科班级前十');
+  $('sp-pdfg').onclick=()=>pdfFromSelector('#sp-grade','单科年级前五十');
   compute();
 }
 
@@ -4176,13 +5094,23 @@ function openPeerScores(targetId){
 
 /* ----- 数据管理：JSON 备份导出 + 一键清空（二次确认） ----- */
 function renderAdminData(){
-  const content=
+  if(DEMO) return demoLockedPage('数据管理');   // 演示模式禁止导出/恢复等持久化操作
+  const content=dataNoticeHtml()+backupReminderHtml()+
     '<div class="card"><h2>数据备份</h2>'+
       '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
         '<button class="btn primary" id="d-scores">导出全部成绩 JSON</button>'+
         '<button class="btn primary" id="d-students">导出学生账号 JSON</button>'+
         '<button class="btn ghost" id="d-all">导出完整备份（含组织 / 人员 / 评语 / 公告 / 消息 / 申请 / 日志 / 设置）</button>'+
         '<button class="btn ghost" id="d-logs">导出系统日志 JSON</button>'+
+        '<a class="btn ghost" href="#/share">数据分享（文本复制 / 粘贴导入）</a>'+
+        '<a class="btn ghost" href="#/snapshots">数据快照（最多 5 个）</a>'+
+      '</div></div>'+
+    '<div class="card"><h2>本地 Excel / PDF 导出</h2>'+
+      '<p class="hint">使用 ./static/ 下的本地库在浏览器内生成文件，不上传任何数据；库缺失时自动降级 CSV / 浏览器打印。</p>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">'+
+        '<button class="btn primary" id="d-xlsx-stu">导出学生名单 Excel</button>'+
+        '<button class="btn primary" id="d-xlsx-score">导出成绩表 Excel</button>'+
+        '<button class="btn ghost" id="d-pdf-overview">导出存储概览 PDF</button>'+
       '</div></div>'+
     '<div class="card"><h2 style="color:var(--danger)">危险操作</h2>'+
       '<p class="hint">一键清空将删除 <b>全部学生账号、成绩、评语、公告、考试预告、作弊记录、消息、查看申请、密码重置申请、年级班级与管理人员账号</b>，并退出登录；管理员账号、系统设置与系统日志（审计留痕）保留。此操作不可恢复，请先导出备份。</p>'+
@@ -4200,10 +5128,35 @@ function renderAdminData(){
         '<div class="stat"><div class="k">系统日志</div><div class="v">'+DB.logs.length+'</div></div>'+
       '</div></div>';
   mount(page('数据管理','首页 / 数据管理',content));
-  $('d-scores').onclick=()=>{ downloadJSON('成绩备份.json',{type:'scores',exportedAt:new Date().toLocaleString(),data:DB.scores}); logAct('导出成绩备份','导出 '+DB.scores.length+' 条成绩','导出'); toast('已导出成绩备份','ok'); };
-  $('d-students').onclick=()=>{ downloadJSON('学生账号备份.json',{type:'students',exportedAt:new Date().toLocaleString(),grades:DB.grades,classes:DB.classes,data:DB.students}); logAct('导出学生账号备份','导出 '+DB.students.length+' 个学生账号','导出'); toast('已导出学生账号备份','ok'); };
-  $('d-all').onclick=()=>{ downloadJSON('完整备份.json',{type:'all',exportedAt:new Date().toLocaleString(),admin:DB.admin,staff:DB.staff,grades:DB.grades,classes:DB.classes,students:DB.students,scores:DB.scores,comments:DB.comments,announcements:DB.announcements,messages:DB.messages,gradeRequests:DB.gradeRequests,examNotices:DB.examNotices,cheating:DB.cheating,pwdResets:DB.pwdResets,logs:DB.logs,settings:DB.settings}); logAct('导出完整备份','导出全部业务数据与系统日志','导出'); toast('已导出完整备份','ok'); };
-  $('d-logs').onclick=()=>{ downloadJSON('系统日志.json',{type:'logs',exportedAt:new Date().toLocaleString(),data:DB.logs}); logAct('导出系统日志','共 '+DB.logs.length+' 条','导出'); toast('已导出系统日志','ok'); };
+  $('d-scores').onclick=()=>{ if(downloadJSON('成绩备份.json',{type:'scores',appVersion:APP_VERSION,exportedAt:new Date().toLocaleString(),data:DB.scores})===false)return; logAct('导出成绩备份','导出 '+DB.scores.length+' 条成绩','导出'); toast('已导出成绩备份','ok'); };
+  $('d-students').onclick=()=>{ if(downloadJSON('学生账号备份.json',{type:'students',appVersion:APP_VERSION,exportedAt:new Date().toLocaleString(),grades:DB.grades,classes:DB.classes,data:DB.students})===false)return; logAct('导出学生账号备份','导出 '+DB.students.length+' 个学生账号','导出'); toast('已导出学生账号备份','ok'); };
+  $('d-all').onclick=()=>{ if(downloadJSON('完整备份.json',buildFullBackup())===false)return; logAct('导出完整备份','导出全部业务数据与系统日志（v'+SCHEMA_VERSION+'）','导出'); toast('已导出完整备份','ok'); };
+  $('d-logs').onclick=()=>{ if(downloadJSON('系统日志.json',{type:'logs',exportedAt:new Date().toLocaleString(),data:DB.logs})===false)return; logAct('导出系统日志','共 '+DB.logs.length+' 条','导出'); toast('已导出系统日志','ok'); };
+  /* 【新增】Excel / PDF：全部本地生成；库缺失自动降级 CSV / 打印 */
+  $('d-xlsx-stu').onclick=()=>{
+    const rows=DB.students.map(s=>({用户名:s.username,姓名:s.name,班级:classNameOf(s),
+      年级:gradeOf(s),选科组合:comboName(s),账号状态:'正常'}));
+    if(exportXlsx('学生名单','学生名单',rows)!==false) toast('学生名单已导出','ok');
+  };
+  $('d-xlsx-score').onclick=()=>{
+    const rows=DB.scores.map(r=>{
+      const s=stuOf(r.studentId)||{},o={姓名:s.name||'—',班级:classNameOf(s),考试:r.exam,
+        日期:r.date,学期:r.term||UNCLASSIFIED_TERM,总分:r.total,状态:r.status==='approved'?'已生效':'待审核'};
+      SUBJECTS.forEach(sub=>{ o[sub]=typeof r.scores[sub]==='number'?r.scores[sub]:''; });
+      return o;
+    });
+    if(exportXlsx('成绩表','成绩表',rows)!==false) toast('成绩表已导出','ok');
+  };
+  $('d-pdf-overview').onclick=()=>{
+    const inner='<table style="width:100%;border-collapse:collapse;font-size:13px">'+
+      '<tr><th style="border:1px solid #ddd;padding:6px;text-align:left">项目</th>'+
+      '<th style="border:1px solid #ddd;padding:6px;text-align:left">数量</th></tr>'+
+      [['学生账号',DB.students.length],['成绩记录',DB.scores.length],['年级',DB.grades.length],
+       ['班级',DB.classes.length],['管理人员',DB.staff.length],['学期',DB.terms.length],
+       ['系统日志',DB.logs.length]].map(([k,v])=>'<tr><td style="border:1px solid #ddd;padding:6px">'+k+
+        '</td><td style="border:1px solid #ddd;padding:6px">'+v+'</td></tr>').join('')+'</table>';
+    exportPdf('数据存储概览',inner);
+  };
   $('d-clear').onclick=async()=>{
     const ok1=await confirmDialog('第 1 次确认 · 清空数据',
       '将删除 <b>'+DB.students.length+'</b> 个学生账号、<b>'+DB.scores.length+'</b> 条成绩、<b>'+DB.comments.length+'</b> 条评语、<b>'+DB.announcements.length+'</b> 条公告、<b>'+DB.examNotices.length+'</b> 条考试预告、<b>'+DB.cheating.length+'</b> 条作弊记录、<b>'+DB.messages.length+'</b> 条消息、<b>'+DB.gradeRequests.length+'</b> 条查看申请、<b>'+DB.pwdResets.length+'</b> 条密码重置申请及全部年级班级与管理人员账号，并退出登录。系统日志保留用于审计。<br>该操作<b>不可恢复</b>，是否已导出备份？','我已备份，继续');
@@ -4221,7 +5174,7 @@ function renderAdminData(){
      'gradeRequests','examNotices','cheating','pwdResets']
       .forEach(k=>{ DB[k]=[];save(k); });
     DB.annRead={}; save('annRead');
-    LS.del('session'); session=null; scoreFilter={classId:'',exam:''};
+    LS.del('session'); session=null; scoreFilter={classId:'',exam:'',term:''};
     toast('本地数据已清空，请重新登录','ok'); setHash('#/login');
   };
 }
@@ -4488,6 +5441,7 @@ function baSave(desc){
 }
 let baRoleSel='admin',baUserSel='';
 function renderBoardAccess(){
+  if(DEMO) return demoLockedPage('板块开放管理');   // 演示模式禁止修改系统设置
   const ba=DB.settings.boardAccess||defaultBoardAccess();
   const users=allUserOptions();
   if(!users.some(u=>u.id===baUserSel)) baUserSel=users.length?users[0].id:'';
@@ -4558,11 +5512,19 @@ function renderBoardAccess(){
 
   const allHashOpts=BOARDS.filter(b=>b.hash!=='#/board-access').map(b=>
     '<option value="'+esc(b.hash)+'">'+esc(b.name)+'</option>').join('');
-  const content=
+  const content=dataNoticeHtml()+
     '<div class="stat-grid">'+
       infoStat('功能板块',BOARDS.length)+infoStat('全局已关闭',closedCount)+
       infoStat('角色单独设置',roleExc)+infoStat('用户单独设置',userExc)+
     '</div>'+
+    '<div class="card"><h2>一键预设模板 <span class="tag">P2 · 快速套用</span></h2>'+
+      '<p class="hint">套用预设会<b>清空现有全部开放设置</b>并重建，可随时回到本页微调。</p>'+
+      '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:12px">'+
+        '<button class="btn primary sm" data-ba-preset="student">学生极简模式</button>'+
+        '<button class="btn primary sm" data-ba-preset="head">班主任标准模式</button>'+
+        '<button class="btn primary sm" data-ba-preset="exam">考试季只读模式</button>'+
+        '<button class="btn ghost sm" data-ba-preset="all">恢复全部开放</button>'+
+      '</div></div>'+
     '<div class="card"><h2>说明</h2><p class="hint">'+
       '全局开关对<b>所有用户（含管理员本人）</b>生效；也可按角色覆盖、对任意用户单独设置，'+
       '优先级：<b>用户单独设置 &gt; 角色设置 &gt; 全局开关</b>。未开放的板块在二级菜单显示 🚫 禁止图标，'+
@@ -4608,6 +5570,7 @@ function renderBoardAccess(){
     baSave((cb.checked?'开放':'关闭')+'板块「'+(BOARD_BY_HASH[h]||{}).name+'」（全局）');
     toast(cb.checked?'板块已开放':'板块已关闭','ok'); renderBoardAccess();
   });
+  document.querySelectorAll('[data-ba-preset]').forEach(b=>b.onclick=()=>applyBoardPreset(b.dataset.baPreset));
   $('ba-allopen').onclick=async()=>{
     const ok=await confirmDialog('全部开放','将开放除系统入口外的全部功能板块，并清除所有角色 / 用户单独设置。','确认开放');
     if(!ok)return;
@@ -4654,6 +5617,53 @@ function renderBoardAccess(){
     toast('已应用到全部用户','ok'); renderBoardAccess();
   });
 }
+/** 【P2】板块开放管理预设模板：以「角色级单独关闭」实现，管理员始终保留全部入口 */
+const BOARD_PRESETS={
+  student:{name:'学生极简模式',desc:'学生仅保留成绩、评语、消息、考试预告与打印等核心板块',
+    student:['#/student','#/student/trend','#/student/comments','#/messages','#/exam-notices',
+             '#/student/print','#/student/pwd-reset','#/help','#/changelog','#/settings','#/about']},
+  head:{name:'班主任标准模式',desc:'班主任保留本班业务板块，系统管理类仅管理员可用',
+    head:['#/head','#/head/report','#/students','#/scores','#/score-reviews','#/stats','#/ranking',
+          '#/subject-top','#/comments','#/announcements','#/exam-notices','#/message-send',
+          '#/honors','#/requests','#/pwd-resets','#/cheating','#/help','#/changelog','#/settings','#/about'],
+    leader:['#/leader','#/scores','#/score-reviews','#/stats','#/ranking','#/subject-top',
+            '#/comments','#/announcements','#/exam-notices','#/message-send','#/honors',
+            '#/requests','#/pwd-resets','#/cheating','#/help','#/changelog','#/settings','#/about']},
+  exam:{name:'考试季只读模式',desc:'全员只读业务板块，关闭数据管理、备份、维护与设置类入口',
+    off:['#/data','#/maintenance','#/board-access','#/snapshots','#/share','#/logs',
+         '#/org','#/terms','#/settings']},
+  all:{name:'恢复全部开放',desc:'清除所有全局 / 角色 / 用户设置，全部板块重新开放'}
+};
+async function applyBoardPreset(key){
+  const p=BOARD_PRESETS[key]; if(!p)return;
+  const ok=await confirmDialog('套用预设 · '+p.name,
+    esc(p.desc)+'<br><b style="color:var(--danger)">将清空现有的全部开放设置并重建</b>，是否继续？','确认套用');
+  if(!ok)return;
+  const ba=defaultBoardAccess();
+  if(key!=='all'){
+    if(p.off){ // 对全部角色（含管理员）关闭其可见的持久化类板块；系统入口始终保留
+      ['admin','leader','head','student'].forEach(r=>{
+        ba.roles[r]={};
+        p.off.forEach(h=>{
+          const b=BOARD_BY_HASH[h];
+          if(b&&b.hash!=='#/board-access'&&b.roles.includes(r)) ba.roles[r][h]='closed';
+        });
+      });
+    }else{
+      Object.keys(p).filter(k=>k!=='name'&&k!=='desc').forEach(role=>{
+        const allow=new Set(p[role]);
+        ba.roles[role]={};
+        boardsForRole(role).forEach(b=>{
+          if(b.hash==='#/board-access')return;             // 系统入口始终开放
+          if(!allow.has(b.hash)) ba.roles[role][b.hash]='closed';
+        });
+      });
+    }
+  }
+  DB.settings.boardAccess=ba;
+  baSave('套用板块预设模板「'+p.name+'」');
+  toast('已套用「'+p.name+'」','ok'); renderBoardAccess();
+}
 /** 三态下拉：跟随全局 / 单独开放 / 单独关闭 */
 function baTriSelect(scope,key,hash,v){
   return '<select data-ba-scope="'+scope+'" data-ba-key="'+esc(key)+'" data-ba-hash="'+esc(hash)+'">'+
@@ -4665,6 +5675,7 @@ function baTriSelect(scope,key,hash,v){
 
 /* ----- 管理员：系统维护（仅管理员） ----- */
 function renderMaintenance(){
+  if(DEMO) return demoLockedPage('系统维护');       // 演示模式禁止恢复备份与系统设置
   const usage=storageUsage();
   const total=usage.reduce((a,b)=>a+b.bytes,0);
   const issues=systemCheck();
@@ -4686,7 +5697,7 @@ function renderMaintenance(){
       '<td>'+(left?Math.ceil(left/60000)+' 分钟':'已到期')+'</td>'+
       '<td><button class="btn ghost sm" style="color:var(--danger)" data-mtdel="'+esc(w.studentId)+'">移除</button></td></tr>';
   }).join('')||'<tr><td colspan="6" class="empty">暂无允许登录的学生</td></tr>';
-  const content=
+  const content=dataNoticeHtml()+
     '<div class="card"><h2>维护模式 <span class="tag">'+(maintenanceOn()?'已开启':'未开启')+'</span></h2>'+
       '<p class="hint">开启后学生账号默认无法登录 / 继续访问；可设定<b>自动关闭时间</b>、'+
         '是否允许其它管理人员登录，并单独允许部分学生<b>限时查看</b>。所有页面与登录页会显示维护提示。</p>'+
@@ -4842,23 +5853,15 @@ function renderMaintenance(){
     reader.onload=async ev=>{
       let data;
       try{ data=JSON.parse(ev.target.result); }catch(_){ return toast('文件不是有效的 JSON','err'); }
-      if(data.type!=='all') return $('mt-file-msg').textContent='请选择由「数据管理 → 导出完整备份」生成的 JSON 文件';
-      $('mt-file-msg').innerHTML='已读取备份：学生 '+(data.students||[]).length+' 人、成绩 '+
-        (data.scores||[]).length+' 条，备份时间 '+esc(data.exportedAt||'未知');
-      const ok=await confirmDialog('恢复备份 · 二次确认',
-        '将用备份文件<b>覆盖当前全部数据</b>（含账号、成绩、公告、日志等），并退出登录。<br>'+
-        '当前数据不可恢复，建议先导出一份完整备份。','确认恢复');
-      if(!ok)return;
-      logSuppress++;
-      ['staff','students','grades','classes','scores','comments','announcements','annRead',
-       'messages','gradeRequests','examNotices','cheating','pwdResets','settings','logs']
-        .forEach(k=>{ if(data[k]!==undefined){ DB[k]=data[k]; LS.set(k,DB[k]); } });
-      if(data.admin){ DB.admin=data.admin; LS.set('admin',DB.admin); }
-      logSuppress--;
-      migrate();
-      logAct('恢复备份','从本地 JSON 文件恢复全部数据','维护');
-      LS.del('session'); session=null;
-      toast('恢复完成，请重新登录','ok'); setHash('#/login');
+      /* 【新增】版本 + 完整性校验，不兼容备份给出明确提示 */
+      const chk=validateBackup(data);
+      if(!chk.ok){ $('mt-file-msg').innerHTML='<span style="color:var(--danger)">❌ '+esc(chk.msg)+'</span>';
+        toast(chk.msg,'err'); return; }
+      $('mt-file-msg').innerHTML='✅ 校验通过：版本 v'+esc(String(chk.version))+
+        ' ｜ 学生 '+(data.students||[]).length+' 人、成绩 '+(data.scores||[]).length+
+        ' 条 ｜ 备份时间 '+esc(String(chk.exportedAt));
+      /* restoreBackupData 内含二次确认，明确提示「恢复将覆盖当前所有本地数据」 */
+      await restoreBackupData(data);
     };
     reader.readAsText(f);
   };
@@ -4964,6 +5967,7 @@ function renderStudentHome(){
     esc(c.authorTitle||ROLE_NAME[c.authorRole]||'管理人员')+' · '+esc(c.authorName)+' · '+esc(new Date(c.createdAt).toLocaleString())+'</div>'+
     '<div class="txt">'+esc(c.content)+'</div></div>').join('');
   const content=clockCardHtml()+
+    backupReminderHtml()+
     cheatAlertHtml(session.id)+
     limitedStudentBannerHtml()+
     pwdResetBannerHtml(session.id)+
@@ -4981,11 +5985,14 @@ function renderStudentHome(){
         '<a class="btn ghost sm" href="#/exam-notices">考试预告</a>'+
         '<a class="btn ghost sm" href="#/student/cheating">我的违纪记录</a>'+
         '<a class="btn ghost sm" href="#/student/pwd-reset">密码重置</a>'+
+        '<a class="btn ghost sm" href="#/student/print">🖨 打印成绩单</a>'+
+        '<button class="btn primary sm no-print" id="st-home-pdf">导出个人成绩单 PDF</button>'+
       '</div></div>'+
     examNoticeHtml(3)+
     announcementHtml()+
     (general.length?'<div class="card"><h2>通用评语</h2>'+generalHtml+'</div>':'')+cards;
   mount(page('我的成绩','首页 / 我的成绩',content));
+  if($('st-home-pdf')) $('st-home-pdf').onclick=()=>exportPdf('个人成绩单',studentReportPdfInner());
   if($('pr-seen')) $('pr-seen').onclick=()=>{
     const q=unreadPwdReset(session.id); if(q) markPwdResetSeen(q.id);
     toast('已确认，可在「密码重置」页随时查看','ok'); renderStudentHome();
@@ -5090,12 +6097,13 @@ function parseImportStudents(text){
   return {added:added.length,errors};
 }
 function openImportScores(){
-  const tpl='学生用户名,考试名称,日期,语文,数学,英语,物理,化学,生物,历史,地理,政治\n'+
-            '示例用户名,月考,'+today()+',110,120,105,88,90,85,80,78,82';
+  const tpl='学生用户名,考试名称,日期,语文,数学,英语,物理,化学,生物,历史,地理,政治,学期\n'+
+            '示例用户名,月考,'+today()+',110,120,105,88,90,85,80,78,82,未分类学期';
   let result=null;
   openModal({
     title:'批量导入成绩（文本粘贴）',width:720,okText:'开始导入',
-    body:'<p class="hint">每行 12 列：<b>学生用户名,考试名称,日期(YYYY-MM-DD),语文,数学,英语,物理,化学,生物,历史,地理,政治</b>。<br>'+
+    body:'<p class="hint">每行 12 列：<b>学生用户名,考试名称,日期(YYYY-MM-DD),语文,数学,英语,物理,化学,生物,历史,地理,政治</b>，'+
+      '可在末尾追加第 13 列<b>学期</b>（留空归为「未分类学期」，新学期名自动登记），旧版 12 列模板继续可用。<br>'+
       '语数英满分 150，其余六科满分 100；科目可留空表示未考；找不到学生、日期格式错误或该生同批次已存在成绩的行会跳过。</p>'+
       '<textarea class="inp" id="imp" placeholder="'+esc(tpl)+'"></textarea>'+
       '<div style="margin-top:9px;display:flex;gap:9px;flex-wrap:wrap"><button class="btn ghost sm" id="imp-tpl">插入格式模板</button>'+
@@ -5135,8 +6143,11 @@ function parseImportScores(text){
     if(extra.length){ errors.push('第'+(i+1)+'行：'+stu.name+' 选科为'+comboName(stu)+'，不能录入 '+extra.join('、')); return; }
     if(DB.scores.some(r=>r.studentId===stu.id&&r.exam===exam&&r.date===date&&r.status!=='rejected')){
       errors.push('第'+(i+1)+'行：'+stu.name+' 的「'+exam+' '+date+'」已存在（含待审核记录），跳过'); return; }
+    // 【新增】可选第 13 列学期；未知学期自动登记，旧数据保持「未分类学期」
+    const term=(p.length>=13&&p[12])?p[12]:UNCLASSIFIED_TERM;
+    if(!DB.terms.includes(term)){ DB.terms.push(term); save('terms'); }
     // 批量导入仅管理员可用，成绩直接生效，无需审核
-    added.push({id:uid(),studentId:stu.id,exam,date,scores,total:totalOf(scores),createdAt:Date.now(),
+    added.push({id:uid(),studentId:stu.id,exam,date,term,scores,total:totalOf(scores),createdAt:Date.now(),
       status:'approved',pendingEdit:null,pendingDelete:null,
       submittedBy:null,submittedName:'',submittedTitle:'',submittedAt:null,
       reviewedBy:null,reviewedName:'',reviewedAt:null,reviewNote:''});
@@ -5203,10 +6214,15 @@ function migrate(){
   if(!Array.isArray(DB.cheating)) DB.cheating=[];
   if(!Array.isArray(DB.pwdResets)) DB.pwdResets=[];
   if(!Array.isArray(DB.logs)) DB.logs=[];
+  // 【新增】旧版本没有「学期 / 快照」键：初始化为默认值，历史成绩归为「未分类学期」
+  if(!Array.isArray(DB.terms)||!DB.terms.length) DB.terms=[UNCLASSIFIED_TERM];
+  if(!DB.terms.includes(UNCLASSIFIED_TERM)) DB.terms.unshift(UNCLASSIFIED_TERM);
+  if(!Array.isArray(DB.snapshots)) DB.snapshots=[];
   // 旧版作弊记录没有「分科」字段：补为空数组，按「整场考试」展示，不丢失原有标注
   DB.cheating.forEach(c=>{ if(!Array.isArray(c.subjects)) c.subjects=[]; });
   // 旧版成绩没有审核字段：一律视为「已生效」，避免历史成绩被误判为待审核
   DB.scores.forEach(r=>{
+    if(!r.term||typeof r.term!=='string') r.term=UNCLASSIFIED_TERM;  // 【新增】学期字段
     if(!r.status) r.status='approved';
     if(r.pendingEdit===undefined) r.pendingEdit=null;
     if(r.pendingDelete===undefined) r.pendingDelete=null;
@@ -5237,10 +6253,16 @@ function migrate(){
   // 旧成绩中选考科目若超过 100 分，仅做展示兼容、不改写数据
   // 统一落盘一次：既保存迁移结果，也为新增的 staff/grades/classes/comments/公告 建立键
   ['students','staff','grades','classes','scores','comments','announcements',
-   'messages','gradeRequests','examNotices','cheating','pwdResets'].forEach(k=>save(k));
+   'messages','gradeRequests','examNotices','cheating','pwdResets','terms','snapshots'].forEach(k=>save(k));
   if(!DB.annRead||typeof DB.annRead!=='object') DB.annRead={};
   save('annRead');
   if(!DB.settings||typeof DB.settings!=='object') DB.settings={};
+  // 【新增】全局界面设置默认值：亮色 / 标准密度 / 导出文件名前缀
+  if(!DB.settings.ui||typeof DB.settings.ui!=='object') DB.settings.ui={};
+  if(DB.settings.ui.theme!=='dark') DB.settings.ui.theme='light';
+  if(!['compact','normal','loose'].includes(DB.settings.ui.density)) DB.settings.ui.density='normal';
+  if(typeof DB.settings.ui.exportPrefix!=='string'||!DB.settings.ui.exportPrefix)
+    DB.settings.ui.exportPrefix='桂林三中成绩_';
   if(typeof DB.settings.headOtherComboFirst!=='boolean') DB.settings.headOtherComboFirst=false;
   // 旧版没有「板块开放配置」：补齐为全部开放
   if(!DB.settings.boardAccess||typeof DB.settings.boardAccess!=='object')
@@ -5262,11 +6284,35 @@ function migrate(){
   logSuppress--;
 }
 migrate();
+applyUiSettings();   // 【新增】启动时套用主题 / 表格密度 / 演示态标识
 route();
+
+/* ---------- 【新增】PWA：Service Worker + 安装到桌面 ----------
+   仅 http/https 下注册；file:// 直接打开单文件时自动跳过，不影响离线使用 */
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
+  });
+}
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredInstallPrompt=e;
+  const btn=$('ab-install');
+  if(btn){ btn.style.display='inline-flex'; btn.disabled=false; }
+});
+window.addEventListener('appinstalled',()=>{
+  deferredInstallPrompt=null;
+  const btn=$('ab-install'); if(btn) btn.style.display='none';
+  toast('已安装到桌面','ok');
+});
+// 欢迎页「安装到桌面」按钮调用；无安装事件时给出浏览器菜单指引
+function installPwa(){
+  if(deferredInstallPrompt){ deferredInstallPrompt.prompt(); deferredInstallPrompt=null; return; }
+  toast('请使用浏览器菜单中的「安装到桌面 / 添加到主屏幕」','ok');
+}
 // 每秒检查维护结束时间 / 学生限时到期 / 当前板块开放状态变化
 let lastBoardOpenState=null;
 function tickBoardAccess(){
-  const b=BOARD_BY_HASH[location.hash];
+  const b=BOARD_BY_HASH[currentHash()];
   if(!b||!session){ lastBoardOpenState=null; return; }
   const open=boardOpen(b.hash,session.role,session.id);
   if(lastBoardOpenState!==null&&lastBoardOpenState!==open) route();

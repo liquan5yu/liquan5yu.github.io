@@ -1,0 +1,37 @@
+# ---- 依赖与构建 ----
+node_modules/
+dist/
+build/
+.vite/
+.cache/
+.parcel-cache/
+
+# ---- 系统与编辑器 ----
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+*.code-workspace
+
+# ---- 日志与临时文件 ----
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tmp
+*.bak
+*.orig
+
+# ---- 环境变量 / 密钥（本项目不需要，但防止误提交）----
+.env
+.env.*
+!.env.example
+
+# ---- 测试与覆盖率（本地测试脚本如需保留可注释下面两行）----
+coverage/
+.nyc_output/
+
+# ---- 说明：业务数据保存在浏览器 LocalStorage，不在仓库内；请勿把真实成绩数据提交到仓库 ----
