@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>学校模拟考试系统项目</title>
+<title>桂林市第三中学成绩管理系统</title>
 <meta name="theme-color" content="#1e3a8a">
 <meta name="description" content="纯前端本地成绩管理系统，数据保存在你的浏览器，不上传任何服务器">
 <!-- PWA：清单与图标均使用本地相对路径，file:// 打开时自动跳过 Service Worker 注册 -->
@@ -600,7 +600,7 @@ body.print-view .card{box-shadow:none;border:none}
 
 <script>
 /* =====================================================================
-   学校模拟考试系统项目 · 单文件纯前端版（增强版）
+   桂林市第三中学成绩管理系统 · 单文件纯前端版（增强版）
    数据全部保存在浏览器 LocalStorage（键前缀 hsgs_），无后端、无数据联网请求。
    角色：管理员 / 年级主任 / 教务处主任 / 学校领导 / 班主任 / 学生
    功能：年级与班级（支持按编号范围批量新增）、选科组合、选科年级排名与榜首姓名、分科满分、评语、
@@ -1077,7 +1077,7 @@ function demoLockedPage(name){
 function pdfHtml(title,inner){
   return '<div style="font-family:-apple-system,PingFang SC,Microsoft YaHei,sans-serif;color:#1f2937;padding:16px">'+
     '<h2 style="color:#1e3a8a;margin:0 0 6px">'+esc(title)+'</h2>'+
-    '<div style="font-size:12px;color:#64748b;margin-bottom:12px">学校模拟考试系统项目 ｜ '+
+    '<div style="font-size:12px;color:#64748b;margin-bottom:12px">桂林市第三中学成绩管理系统 ｜ '+
     esc(new Date().toLocaleString())+' ｜ 本地生成，不上传服务器</div>'+inner+
     '<div style="margin-top:18px;font-size:11px;color:#b45309">数据仅保存在当前浏览器，清除缓存/换设备会丢失，请定期导出备份。</div></div>';
 }
@@ -2299,7 +2299,7 @@ function shell(title,crumb,content,role){
                   head:'班主任',student:'学生查询'}[role];
   return ''+
   '<header class="topbar">'+
-    '<div class="brand"><span class="logo">绩</span><div><strong>学校模拟考试系统项目</strong></div></div>'+
+    '<div class="brand"><span class="logo">绩</span><div><strong>桂林市第三中学成绩管理系统</strong></div></div>'+
     '<nav class="nav">'+navHtml(role)+'</nav>'+
     '<div class="userbox"><span class="clock-chip"><b data-clock-time>--:--:--</b><small data-clock-date>--</small></span>'+
       (DEMO?'<span class="demo-badge">演示模式｜修改不会保存</span>':'' )+
@@ -2469,7 +2469,7 @@ function renderInit(){
 function renderLogin(){
   syncMaintenance();   // 若已到设定结束时间，先自动关闭维护再渲染登录页
   mount('<div class="auth-page"><div class="auth-card">'+
-    '<div class="logo-big">绩</div><h1>学校模拟考试系统项目</h1>'+
+    '<div class="logo-big">绩</div><h1>桂林市第三中学成绩管理系统</h1>'+
     '<p class="sub">请选择与账号对应的角色登录</p>'+
     backupReminderHtml()+
     dataNoticeHtml()+
@@ -2580,7 +2580,7 @@ function openForgotPwd(){
 function docPage(title,crumb,content){
   if(session) return page(title,crumb,content);
   return '<header class="topbar"><div class="brand"><span class="logo">绩</span>'+
-    '<div><strong>学校模拟考试系统项目</strong></div></div>'+
+    '<div><strong>桂林市第三中学成绩管理系统</strong></div></div>'+
     '<div class="userbox">'+(DEMO?'<span class="demo-badge">演示模式｜修改不会保存</span>':'')+
     '<a class="btn ghost sm" href="#/about">项目首页</a>'+
     (DB.admin?'<a class="btn ghost sm" href="#/login">登录</a>':'<a class="btn ghost sm" href="#/init">初始化</a>')+
@@ -2592,7 +2592,7 @@ function docPage(title,crumb,content){
 function renderAbout(){
   const html='<div class="about-page"><div class="about-wrap">'+
     '<div class="about-hero"><div class="logo-big">绩</div>'+
-      '<h1>学校模拟考试系统项目</h1>'+
+      '<h1>桂林市第三中学成绩管理系统</h1>'+
       '<p>纯前端本地成绩管理系统，数据保存在你的浏览器，不上传任何服务器</p>'+
       '<p style="margin-top:8px;font-size:12px;opacity:.8">'+esc(APP_VERSION)+' ｜ 构建 '+esc(BUILD_TIME)+' ｜ GitHub Pages 静态托管</p>'+
     '</div>'+
