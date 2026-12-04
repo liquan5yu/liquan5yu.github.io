@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>桂林市第三中学成绩管理系统</title>
+<title>学校模拟考试系统项目</title>
 <meta name="theme-color" content="#1e3a8a">
 <meta name="description" content="纯前端本地成绩管理系统，数据保存在你的浏览器，不上传任何服务器">
 <!-- PWA：清单与图标均使用本地相对路径，file:// 打开时自动跳过 Service Worker 注册 -->
@@ -515,6 +515,82 @@ body.print-view .card{box-shadow:none;border:none}
   .about-btns .btn{min-width:0;flex:1 1 100%}
   .userbox .demo-badge{font-size:11px;padding:2px 6px}
 }
+
+/* =====================================================================
+   【已优化提示文案】提示 UI 视觉降噪：悬浮维护卡片 / 柔和警示 / 审核规则角标 /
+   板块未开放引导 / 高风险操作分层弹窗 / Toast 统一风格
+   说明：不修改任何 CSS 变量值，仅新增组件类与对既有组件的柔和化覆盖
+   ===================================================================== */
+/* 维护提示：由顶部全宽横幅改为右下角悬浮小卡片，默认只显示倒计时，hover 展开详情 */
+.maint-banner,.maint-banner.dark{
+  position:fixed;right:18px;bottom:18px;z-index:60;width:auto;max-width:300px;
+  margin:0;padding:9px 13px;border:1px solid var(--line);border-left:3px solid var(--warn);
+  border-radius:10px;background:var(--card-bg);color:var(--text);
+  box-shadow:var(--shadow);font-size:12px;font-weight:500;line-height:1.7;
+}
+.maint-banner .mf-title{font-weight:700;color:var(--warn)}
+.maint-banner .mf-title b{color:var(--warn)}
+.maint-banner .mf-full{display:none;margin-top:8px;padding-top:8px;
+  border-top:1px dashed var(--line);font-weight:400;color:var(--muted)}
+.maint-banner .mf-full>div{margin-bottom:3px}
+.maint-banner .mf-full a{color:var(--navy)}
+.maint-banner:hover{max-width:min(420px,86vw)}
+.maint-banner:hover .mf-full,.maint-banner:focus-within .mf-full{display:block}
+@media(hover:none){ .maint-banner .mf-full{display:block} }   /* 触屏无 hover，直接展开 */
+@media(max-width:600px){ .maint-banner{right:10px;bottom:10px;max-width:calc(100vw - 20px);font-size:11px} }
+/* 登录页滚动维护字幕：保留滚动动画，仅弱化配色与字重 */
+.login-maint{border:1px solid var(--line);background:var(--gray);border-radius:9px;
+  padding:8px 11px;color:var(--muted);font-size:11px;font-weight:500}
+.login-maint .lm-scroll{font-size:12px;font-weight:600;color:var(--text)}
+.login-maint .lm-time b{color:var(--navy-dark)}
+/* 数据安全提示：由高饱和红框改为柔和浅底 + 细竖线，文字仍醒目 */
+.data-notice{background:var(--warn-bg);border:1px solid #f2dfae;border-left:3px solid #d9a520;
+  color:#8a5a12;border-radius:9px;padding:10px 14px;font-size:12px;font-weight:600;line-height:1.8;
+  box-shadow:none;margin-bottom:14px}
+.data-notice .dn-title{font-size:13px}
+/* 作弊 / 违纪警示：去掉大面积红色外框，改左侧红色竖线的普通卡片；仅违纪科目标签保留红色 */
+.cheat-alert{border:1px solid var(--line);border-left:4px solid var(--danger);
+  background:var(--card-bg);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.cheat-alert h2{color:var(--text);font-size:15px}
+.cheat-alert .cheat-row{border-top:1px dashed var(--line);color:var(--text)}
+.cheat-note{margin-top:10px;padding:9px 12px;background:var(--gray);border:1px solid var(--line);
+  border-radius:8px;color:var(--muted);font-size:12px;font-weight:500}
+/* 逐科红框改为柔和标注，红色仅保留在违纪科目标签与角标上 */
+.subj.cheat-subj{border:1px solid #e6b3b3;background:var(--danger-bg)}
+.subj.cheat-subj .cheat-flag{background:var(--danger)}
+/* 成绩审核说明：去掉大段黄条，改为标题旁可 hover 的规则角标 */
+.rule-badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;
+  color:var(--navy-dark);background:var(--navy-light);border:1px solid #c7d7f7;
+  border-radius:20px;padding:2px 9px;cursor:help;margin-left:6px;vertical-align:middle}
+.review-bar,.review-bar[style]{margin:0 0 10px;padding:7px 11px;border:1px solid var(--line);
+  background:var(--gray);border-radius:8px;color:var(--muted);font-size:12px;font-weight:500;line-height:1.75}
+.review-bar b{color:var(--navy-dark)}
+.review-card{border:1px solid var(--line);background:var(--card-bg);border-radius:var(--radius);
+  padding:14px 16px;margin-bottom:14px}
+.review-card h3{color:var(--navy-dark)}
+/* 板块未开放：移除危险红视觉，改为中性引导 */
+.board-closed .ban-sign{display:none}
+.board-closed .bc-lock{font-size:38px;line-height:1;margin-bottom:12px}
+.board-closed h2{color:var(--text)}
+.board-closed .bc-ban{background:var(--navy-light);border:1px solid #c7d7f7;
+  color:var(--navy-dark);font-size:13px;font-weight:700;padding:8px 16px;border-radius:8px;margin-bottom:14px}
+.board-closed .bc-steps{text-align:left;max-width:440px;margin:0 auto 18px;padding-left:22px;
+  font-size:13px;color:var(--text);line-height:2}
+/* 高风险操作确认弹窗：标题 → 影响清单 → 不可恢复强调 → 次要信息 */
+.risk-box{font-size:13px;line-height:1.85}
+.risk-lead{font-weight:700;color:var(--text);margin-bottom:7px}
+.risk-list{margin:0 0 11px;padding-left:20px;color:var(--text)}
+.risk-list li{margin-bottom:3px}
+.risk-warn{margin:10px 0;padding:8px 11px;border:1px solid #f1c7c7;border-radius:8px;
+  background:var(--danger-bg);color:var(--danger);font-weight:800;font-size:13px}
+.risk-sub{color:var(--muted);font-size:12px;line-height:1.8}
+/* Toast：沿用原有 toast / ok / err 类名，仅弱化错误色并统一层级 */
+.toast.err{background:#b45309}
+.toast{font-weight:600;letter-spacing:.2px}
+@media(max-width:600px){
+  .risk-list{padding-left:18px}
+  .board-closed .bc-steps{max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -524,7 +600,7 @@ body.print-view .card{box-shadow:none;border:none}
 
 <script>
 /* =====================================================================
-   桂林市第三中学成绩管理系统 · 单文件纯前端版（增强版）
+   学校模拟考试系统项目 · 单文件纯前端版（增强版）
    数据全部保存在浏览器 LocalStorage（键前缀 hsgs_），无后端、无数据联网请求。
    角色：管理员 / 年级主任 / 教务处主任 / 学校领导 / 班主任 / 学生
    功能：年级与班级（支持按编号范围批量新增）、选科组合、选科年级排名与榜首姓名、分科满分、评语、
@@ -540,7 +616,7 @@ body.print-view .card{box-shadow:none;border:none}
          维护增强（设定自动关闭时间、到点自动恢复、管理人员登录开关、特定学生限时访问白名单）、
          登录页滚动维护字幕与系统公告（公告隐藏发布人姓名，统一署名「系统公告」）、
          二级菜单（一级功能分类 + 二级具体板块）与板块开放管理（管理员可全局 / 按角色 / 按用户 /
-         对全部用户自定义开放状态，未开放显示 🚫 与「该板块未开放请联系管理员开放」）
+         对全部用户自定义开放状态，未开放显示 🔒 与「联系管理员 / 返回首页」引导文案）
    代码分区：① 存储与常量 ② 通用工具 ③ 业务计算与权限 ④ 路由与框架
              ⑤ 页面渲染 ⑥ 批量导入 ⑦ 图表 ⑧ 启动与数据迁移
    ===================================================================== */
@@ -832,9 +908,15 @@ function today(){
 }
 function toast(msg,type){
   const box=document.createElement('div');
-  box.className='toast'+(type?' '+type:''); box.textContent=msg;
+  box.className='toast'+(type?' '+type:'');
+  /*已优化提示文案：成功✅ / 错误⚠ / 普通💡 前缀统一，表单内联提示不重复符号*/
+  let text=String(msg==null?'':msg);
+  if(text.indexOf('💡提示：')===0) text='提示：'+text.slice(5);
+  const icon=type==='ok'?'✅ ':type==='err'?'⚠ ':'💡 ';
+  box.textContent=icon+text;
   $('toastRoot').appendChild(box);
-  setTimeout(()=>{ box.style.opacity='0';box.style.transition='.3s';setTimeout(()=>box.remove(),320); },2600);
+  const life=type==='ok'?1500:type==='err'?2000:2200;
+  setTimeout(()=>{ box.style.opacity='0';box.style.transition='.3s';setTimeout(()=>box.remove(),320); },life);
 }
 /** 通用弹窗。opts:{title,body,okText,cancelText,hideOk,onOk(root),onOpen(root),width}
  *  onOk 返回 false 表示校验不通过、保持弹窗打开；返回其它值则关闭。 */
@@ -869,7 +951,7 @@ function confirmDialog(title,htmlMsg,okText){
 /** 本地 JSON 备份下载：Blob + a[download]，不产生任何网络请求
  *  【新增】文件名统一加「默认导出文件名前缀」；演示模式禁止导出备份 */
 function downloadJSON(filename,data){
-  if(DEMO){ toast('演示模式禁止导出备份，正式使用请初始化账号','err'); return false; }
+  if(DEMO){ toast('💡提示：演示模式下暂不提供备份导出，可继续体验其它功能；正式使用请先初始化账号','err'); return false; }
   const u=uiSettings();
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
   const url=URL.createObjectURL(blob);
@@ -915,11 +997,11 @@ function validateBackup(data){
   const must=['staff','students','grades','classes','scores','comments','announcements',
     'messages','gradeRequests','examNotices','cheating','pwdResets'];
   const bad=must.filter(k=>!Array.isArray(data[k]));
-  if(bad.length) return {ok:false,msg:'备份数据不完整，缺少或格式错误：'+bad.join('、')};
+  if(bad.length) return {ok:false,msg:'💡提示：备份数据不完整，缺少或格式不符：'+bad.join('、')};
   if(!data.admin||typeof data.admin!=='object'||!data.admin.username)
-    return {ok:false,msg:'备份数据不完整：缺少管理员账号信息'};
+    return {ok:false,msg:'💡提示：备份缺少管理员账号信息，请使用本系统导出的完整备份'};
   if(data.settings!==undefined&&(typeof data.settings!=='object'||data.settings===null))
-    return {ok:false,msg:'备份数据不完整：settings 格式错误'};
+    return {ok:false,msg:'💡提示：备份中的系统设置格式不正确，请核对备份文件'};
   // 旧版（v1.x）完整备份没有 schemaVersion：结构完整则按兼容模式放行，migrate() 会补齐新增字段
   const legacy=data.schemaVersion===undefined;
   return {ok:true,msg:legacy?'校验通过（旧版备份，按兼容模式导入，新增字段自动补齐）':'校验通过',
@@ -927,13 +1009,20 @@ function validateBackup(data){
 }
 /** 恢复备份：二次确认 + 覆盖写回（演示模式禁止，避免持久化操作） */
 async function restoreBackupData(data){
-  if(DEMO){ toast('演示模式禁止恢复备份','err'); return false; }
+  if(DEMO){ toast('💡提示：演示模式下暂不提供备份恢复，正式使用请先初始化账号','err'); return false; }
   const chk=validateBackup(data);
   if(!chk.ok){ toast(chk.msg,'err'); return false; }
+  /*已优化提示文案：分层展示覆盖后果，强调不可恢复，次要信息弱化*/
   const ok=await confirmDialog('恢复备份 · 二次确认',
-    '<b style="color:var(--danger)">恢复将覆盖当前所有本地数据</b>（含账号、成绩、公告、日志、设置等），'+
-    '并退出登录，当前数据不可恢复。<br>备份版本：v'+esc(String(chk.version))+
-    ' ｜ 导出时间：'+esc(String(chk.exportedAt))+'<br>建议先导出一份当前数据，是否继续？','确认恢复覆盖');
+    '<div class="risk-box"><div class="risk-lead">本次操作会覆盖当前全部本地数据：</div>'+
+    '<ul class="risk-list">'+
+      '<li>账号、成绩、公告、消息、申请、日志与系统设置等</li>'+
+      '<li>覆盖完成后会退出登录</li>'+
+    '</ul>'+
+    '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+    '<div class="risk-sub">备份版本：v'+esc(String(chk.version))+
+    ' ｜ 导出时间：'+esc(String(chk.exportedAt))+
+    '。<br>建议先导出一份当前数据再继续。</div></div>','确认恢复覆盖');
   if(!ok)return false;
   logSuppress++;
   const defVal={annRead:{},settings:{},terms:[UNCLASSIFIED_TERM]};
@@ -988,7 +1077,7 @@ function demoLockedPage(name){
 function pdfHtml(title,inner){
   return '<div style="font-family:-apple-system,PingFang SC,Microsoft YaHei,sans-serif;color:#1f2937;padding:16px">'+
     '<h2 style="color:#1e3a8a;margin:0 0 6px">'+esc(title)+'</h2>'+
-    '<div style="font-size:12px;color:#64748b;margin-bottom:12px">桂林市第三中学成绩管理系统 ｜ '+
+    '<div style="font-size:12px;color:#64748b;margin-bottom:12px">学校模拟考试系统项目 ｜ '+
     esc(new Date().toLocaleString())+' ｜ 本地生成，不上传服务器</div>'+inner+
     '<div style="margin-top:18px;font-size:11px;color:#b45309">数据仅保存在当前浏览器，清除缓存/换设备会丢失，请定期导出备份。</div></div>';
 }
@@ -1021,7 +1110,7 @@ function printHtmlFallback(html,title){
 /** 抓取页面内若干表格/卡片生成 PDF（自动剔除按钮与表单） */
 function pdfFromSelector(sel,title){
   const src=document.querySelector(sel);
-  if(!src) return toast('未找到可导出的内容','err');
+  if(!src) return toast('💡提示：暂未找到可导出的内容，请先完成筛选','err');
   const clone=src.cloneNode(true);
   clone.querySelectorAll('button,.btn,form,.field,select,input,.data-notice,.backup-bar,.ops,.no-print')
     .forEach(n=>n.remove());
@@ -1029,7 +1118,7 @@ function pdfFromSelector(sel,title){
 }
 /** Excel 导出：优先本地 xlsx.js，库缺失时降级 CSV（Excel 可直接打开） */
 function exportXlsx(filename,sheetName,rows){
-  if(!rows.length) return toast('没有可导出的数据','err');
+  if(!rows.length) return toast('💡提示：当前没有可导出的数据，请先完成筛选或录入后再试','err');
   if(typeof window.XLSX!=='undefined'){
     const wb=window.XLSX.utils.book_new();
     window.XLSX.utils.book_append_sheet(wb,window.XLSX.utils.json_to_sheet(rows),sheetName);
@@ -1177,10 +1266,10 @@ function pendingReviewCount(){ return pendingReviewItems().length; }
 function canReviewScore(){ return session&&(session.role==='admin'||session.role==='leader'); }
 /** 审核状态徽标 */
 function scoreStatusBadge(r){
-  if(r.status==='pending') return '<span class="badge pending">⏳ 待审核（新增）</span>';
-  if(r.status==='rejected') return '<span class="badge rejected">已驳回</span>';
-  if(r.pendingEdit) return '<span class="badge pending">⏳ 修改审核中</span>';
-  if(r.pendingDelete) return '<span class="badge pending">⏳ 删除审核中</span>';
+  if(r.status==='pending') return '<span class="badge pending">⏳ 新增待审核</span>';
+  if(r.status==='rejected') return '<span class="badge rejected">已驳回 · 可重提</span>';
+  if(r.pendingEdit) return '<span class="badge pending">⏳ 修改待审核</span>';
+  if(r.pendingDelete) return '<span class="badge pending">⏳ 删除待审核</span>';
   return '<span class="badge approved">已生效</span>';
 }
 /** 提交人信息（班主任提交审核时写入） */
@@ -1245,9 +1334,9 @@ function staffNameById(id){
 function parseScore(raw,sub){
   const max=maxOf(sub);
   if(raw===''||raw===null||raw===undefined) return {ok:true,value:null};
-  if(!/^\d+(\.\d+)?$/.test(raw)) return {ok:false,msg:'请输入数字（0~'+max+'）'};
+  /*已优化提示文案*/if(!/^\d+(\.\d+)?$/.test(raw)) return {ok:false,msg:'💡提示：分数请填写 0~'+max+' 之间的数字，留空表示未考'};
   const n=Number(raw);
-  if(n<0||n>max) return {ok:false,msg:'分数需在 0~'+max+' 之间'};
+  if(n<0||n>max) return {ok:false,msg:'💡提示：分数超出该科目满分范围，请核对数值（0~'+max+'）'};
   return {ok:true,value:n};
 }
 
@@ -1526,7 +1615,7 @@ function loginAnnouncementsHtml(){
   return '<div class="login-anns"><h3>📢 系统公告 <span class="hint" style="font-weight:400">共 '+list.length+' 条</span></h3>'+
     '<div class="la-list">'+items+'</div></div>';
 }
-/** 强制公告：未读必弹，必须点「我已阅读」才能关闭；已读按用户+公告版本号记录 */
+/** 强制公告：未读合并为同一弹窗，一次确认全部已读；已读按用户+公告版本号记录 */
 function unreadForced(){
   if(!session) return [];
   return sortedAnnouncements().filter(a=>a.force&&a.authorId!==session.id&&
@@ -1535,19 +1624,28 @@ function unreadForced(){
 async function showForcedAnnouncements(){
   if(!session||$('modalRoot').innerHTML.trim()) return;   // 已有弹窗时不叠加
   const list=unreadForced();
-  for(const a of list){
-    await openModal({
-      title:'📢 必读公告 · '+a.title, width:520, noCancel:true, okText:'我已阅读并确认',
-      body:'<div class="ann-body" style="white-space:pre-wrap">'+esc(a.content)+'</div>'+
-        '<p class="hint" style="margin-top:12px">发布：系统公告 ｜ '+
-        esc(new Date(a.createdAt).toLocaleString())+'</p>'+
-        '<p class="hint">此公告由管理员设为强制展示，需确认已读后方可继续使用系统。</p>',
-      onOk(){
+  if(!list.length) return;
+  /*已优化提示文案：全部未读强制公告合并到同一弹窗，一次确认即全部标记已读，不再逐条打断操作*/
+  await openModal({
+    title:'📢 必读公告汇总 · 共 '+list.length+' 条', width:560, noCancel:true,
+    okText:'我已全部阅读并确认',
+    body:'<p class="hint" style="margin-bottom:12px">以下公告由管理员设为强制展示，'+
+      '可一次阅读完毕；确认后统一标记为已读，不会逐条弹窗打断操作。</p>'+
+      '<div style="max-height:52vh;overflow:auto">'+
+      list.map((a,i)=>'<div class="ann-item force" style="margin-bottom:10px">'+
+        '<div class="ann-head"><b>'+esc((i+1)+'. '+a.title)+'</b>'+
+          '<span class="badge gold">必读</span>'+
+          '<span class="hint">'+esc(new Date(a.createdAt).toLocaleString())+' · 系统公告</span></div>'+
+        '<div class="ann-body">'+esc(a.content)+'</div></div>').join('')+'</div>',
+    onOk(){
+      /* 标记已读的业务代码保留不动：按用户 + 公告版本号逐条写入 */
+      list.forEach(a=>{
         DB.annRead[session.id+'|'+a.id]=a.updatedAt||a.createdAt;
-        save('annRead'); return true;
-      }
-    });
-  }
+        save('annRead');
+      });
+      return true;
+    }
+  });
 }
 
 /* ---------- ③-b 消息通知 / 职称奖项 / 科目榜 / 成绩查看申请 ---------- */
@@ -1722,10 +1820,10 @@ function readExamNoticeForm(root){
   const q=s=>{ const e=root.querySelector(s); return e?String(e.value).trim():''; };
   const exam=q('#en-exam'),date=q('#en-date'),startTime=q('#en-start'),endTime=q('#en-end');
   const subjects=q('#en-subjects'),content=q('#en-content');
-  if(!exam) return {ok:false,msg:'请输入考试名称 / 批次'};
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return {ok:false,msg:'请选择考试日期'};
-  if(startTime&&!/^\d{2}:\d{2}$/.test(startTime)) return {ok:false,msg:'开始时间格式不正确'};
-  if(endTime&&!/^\d{2}:\d{2}$/.test(endTime)) return {ok:false,msg:'结束时间格式不正确'};
+  if(!exam) return {ok:false,msg:'💡提示：请填写考试名称或选择考试批次，便于按批次查询'};
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return {ok:false,msg:'💡提示：请选择考试日期，格式如 2026-12-04'};
+  if(startTime&&!/^\d{2}:\d{2}$/.test(startTime)) return {ok:false,msg:'💡提示：开始时间格式需为 HH:MM，请核对后重新填写'};
+  if(endTime&&!/^\d{2}:\d{2}$/.test(endTime)) return {ok:false,msg:'💡提示：结束时间格式需为 HH:MM，请核对后重新填写'};
   if(startTime&&endTime&&endTime<=startTime) return {ok:false,msg:'结束时间需晚于开始时间'};
   return {ok:true,data:{exam,date,startTime,endTime,subjects,content}};
 }
@@ -1825,18 +1923,19 @@ function cheatStudentSubjectsHtml(stuId){
     (arr.length>6?'<span class="cheat-sub-tag">…</span>':'')+
     '</div><span class="hint">共 '+list.length+' 条</span>';
 }
-/** 学生端醒目红色警示块（已确认记录才显示，逐条列出作弊科目） */
+/** 学生端违纪记录卡片（左侧红竖线 + 复核指引，已确认记录才显示） */
 function cheatAlertHtml(stuId){
   const list=confirmedCheating(stuId);
   if(!list.length) return '';
-  return '<div class="cheat-alert"><h2>⚠ 考试违纪 / 作弊记录（'+list.length+' 条）</h2>'+
+  /*已优化提示文案：去大红外框，改左侧红竖线普通卡片，并补充复核指引*/
+  return '<div class="cheat-alert"><h2>📋 考试违纪 / 作弊记录（'+list.length+' 条）</h2>'+
     list.map(c=>'<div class="cheat-row"><b>'+esc(c.exam||'考试')+' · '+esc(c.date||'')+'</b>'+
       ' ｜ 认定方式：'+cheatSourceText(c)+
       '<br>作弊科目：'+cheatSubjectTagsHtml(c)+
       '<br>情况说明：'+esc(c.reason||'—')+
       (c.reporterName?'<br>记录人：'+esc(c.reporterTitle?c.reporterTitle+' '+c.reporterName:c.reporterName):'')+
       '</div>').join('')+
-    '<div class="cheat-note">该记录将在对应科目的成绩中逐科标注；如有异议请联系班主任或年级主任核实。</div></div>';
+    '<div class="cheat-note">该记录将在对应科目的成绩中逐科标注；如有异议，请联系班主任、年级主任提交复核。</div></div>';
 }
 /** 成绩表格 / 违纪记录页的标注：直接列出具体作弊科目 */
 function cheatBadgeHtml(stuId,exam,date){
@@ -1891,9 +1990,9 @@ function genPassword(){
 /** 提交重置申请（登录页访客 / 学生端均可调用） */
 function submitPwdReset(username,reason){
   const u=String(username||'').trim();
-  if(!u) return {ok:false,msg:'请输入学生用户名'};
+  if(!u) return {ok:false,msg:'💡提示：请填写学生用户名，可在「学生账号管理」中查询'};
   const s=DB.students.find(x=>x.username===u);
-  if(!s) return {ok:false,msg:'未找到该学生用户名，请核对后重试'};
+  if(!s) return {ok:false,msg:'💡提示：暂未找到该学生用户名，请核对后重试'};
   if(DB.pwdResets.some(q=>q.studentId===s.id&&q.status==='pending'))
     return {ok:false,msg:'你已有待处理的重置申请，请勿重复提交'};
   DB.pwdResets.push({id:uid(),studentId:s.id,username:s.username,name:s.name,
@@ -1906,7 +2005,7 @@ function submitPwdReset(username,reason){
 /** 登录页「查询处理结果」：仅按用户名展示本人申请状态，不泄露其他账号 */
 function pwdResetQueryHtml(username){
   const u=String(username||'').trim();
-  if(!u) return '<div class="err">请输入学生用户名</div>';
+  if(!u) return '<div class="err">💡提示：请填写学生用户名，可在「学生账号管理」中查询</div>';
   const s=DB.students.find(x=>x.username===u);
   if(!s) return '<div class="err">未找到该学生用户名</div>';
   const list=pwdResetsFor(s.id);
@@ -2175,18 +2274,21 @@ function refreshSubnav(){
   const active=document.querySelector('.nav-cat-btn.active');
   box.innerHTML=subnavHtml(session.role,active?active.dataset.cat:currentCatId(session.role));
 }
-/** 板块未开放提示页：禁止图标 + 规定文案（所有用户统一） */
+/** 板块未开放提示页：🔒 图标 + 可行路径引导（所有用户统一） */
 function renderBoardClosed(board){
   const isAdmin=session&&session.role==='admin';
-  const content='<div class="card board-closed"><div class="ban-sign"></div>'+
-    '<div class="bc-ban">🚫 该板块未开放请联系管理员开放</div>'+
-    '<h2>'+esc(boardName(board,session.role))+' · 暂不可访问</h2>'+
-    '<p class="bc-sub">该板块当前由管理员设置为关闭状态，'+
-      (isAdmin?'你可在「系统管理 → 板块开放管理」中重新开启；':
-        '请联系管理员开放后再使用；')+
-      '其它已开放板块仍可正常使用。</p>'+
-    (isAdmin?'<a class="btn primary" href="#/board-access">前往板块开放管理 →</a>':
-      '<a class="btn ghost" href="'+homeHash()+'">返回我的首页</a>')+
+  /*已优化提示文案：移除禁止图标与生硬措辞，给出联系管理员 / 返回首页两种可行路径*/
+  const content='<div class="card board-closed"><div class="bc-lock">🔒</div>'+
+    '<div class="bc-ban">该板块暂未开放</div>'+
+    '<h2>'+esc(boardName(board,session.role))+' · 当前不可用</h2>'+
+    '<p class="bc-sub">该板块目前由管理员设置为「未开放」，你可以通过以下方式继续：</p>'+
+    '<ul class="bc-steps">'+
+      '<li>联系管理员申请开放该板块，开放后即可正常使用；</li>'+
+      '<li>先返回首页，使用其它已开放的功能。</li>'+
+    '</ul>'+
+    (isAdmin?'<p class="hint">作为管理员，你也可以在「系统管理 → 板块开放管理」中自行开启。</p>'+
+      '<a class="btn primary" href="#/board-access">前往板块开放管理 →</a>':
+      '<a class="btn ghost" href="'+homeHash()+'">返回首页，使用其他功能 →</a>')+
   '</div>';
   mount(page(boardName(board,session.role),'首页 / '+boardName(board,session.role),content));
 }
@@ -2197,7 +2299,7 @@ function shell(title,crumb,content,role){
                   head:'班主任',student:'学生查询'}[role];
   return ''+
   '<header class="topbar">'+
-    '<div class="brand"><span class="logo">绩</span><div><strong>桂林市第三中学成绩管理系统</strong></div></div>'+
+    '<div class="brand"><span class="logo">绩</span><div><strong>学校模拟考试系统项目</strong></div></div>'+
     '<nav class="nav">'+navHtml(role)+'</nav>'+
     '<div class="userbox"><span class="clock-chip"><b data-clock-time>--:--:--</b><small data-clock-date>--</small></span>'+
       (DEMO?'<span class="demo-badge">演示模式｜修改不会保存</span>':'' )+
@@ -2208,12 +2310,16 @@ function shell(title,crumb,content,role){
   '</header>'+
   '<div class="subnav" id="subnav">'+subnavHtml(role,currentCatId(role))+'</div>'+
   '<div class="wrap">'+
-    (maintenanceOn()?'<div class="maint-banner">🛠 系统维护模式已开启 ｜ '+esc(DB.settings.maintenance.message||'请稍后再试')+
-      (role==='admin'?' ｜ <a href="#/maintenance">前往系统维护关闭 →</a>':'')+
-      (function(){ const lim=limitedStudentSession();
-        return lim?'<br>⏳ 你获准在维护期间<b>限时查看</b>，可访问至 '+
-          esc(new Date(lim.expireAt).toLocaleString())+'（<b data-maint-cd>'+esc(maintRemainText())+'</b>）':''; })()+
-      '<br><span style="font-weight:500">📅 '+maintTimeText()+'</span></div>':'')+
+    /*已优化提示文案：顶部全宽横幅改为右下角悬浮卡片，默认仅显示倒计时，hover 展开完整详情*/
+    (maintenanceOn()?'<div class="maint-banner" tabindex="0">'+
+      '<div class="mf-title">🛠 维护中 · <b data-maint-cd>'+esc(maintRemainText())+'</b></div>'+
+      '<div class="mf-full">'+
+        '<div>'+esc(DB.settings.maintenance.message||'请稍后再试')+'</div>'+
+        (role==='admin'?'<div><a href="#/maintenance">前往系统维护关闭 →</a></div>':'')+
+        (function(){ const lim=limitedStudentSession();
+          return lim?'<div>⏳ 限时查看至 '+esc(new Date(lim.expireAt).toLocaleString())+'</div>':''; })()+
+        '<div>📅 '+maintTimeText()+'</div>'+
+      '</div></div>':'')+
     '<div class="crumb">当前位置：<b>'+esc(crumb)+'</b></div>'+
     '<div class="pagehead"><h1>'+esc(title)+'</h1></div>'+
     '<main>'+content+'</main>'+
@@ -2244,7 +2350,7 @@ function route(){
     logAct('维护模式拦截',(ROLE_NAME[session.role]||session.role)+' '+
       (session.name||session.username)+' 访问被维护模式拦截','维护');
     LS.del('session'); session=null;
-    toast('系统维护中，请稍后再试','err'); setHash('#/login'); return;
+    toast('💡提示：系统正在维护，可稍后再试或联系管理员了解开放时间','err'); setHash('#/login'); return;
   }
   // 4) 已初始化：初始化页永久隐藏，手动输入该 hash 也直接回登录/首页
   if(hash==='#/init'){ setHash(session?homeHash():'#/login'); return; }
@@ -2282,14 +2388,14 @@ function validateSession(){
   if(session.role==='leader'||session.role==='head'){
     const s=DB.staff.find(x=>x.id===session.id);
     if(!s||s.role!==session.role||s.username!==session.username){
-      LS.del('session'); session=null; toast('该管理账号已不存在，请重新登录','err'); return;
+      LS.del('session'); session=null; toast('💡提示：该管理账号已不存在，请重新登录或联系管理员核实','err'); return;
     }
     session.name=s.name; session.classId=s.classId||null; session.grade=s.grade||'';
     session.title=staffTitle(s);
     saveSession();
   }else if(session.role==='student'){
     const s=DB.students.find(x=>x.id===session.id);
-    if(!s){ LS.del('session'); session=null; toast('该学生账号已不存在，请重新登录','err'); return; }
+    if(!s){ LS.del('session'); session=null; toast('💡提示：该学生账号已不存在，请重新登录或联系班主任核实','err'); return; }
     session.name=s.name; saveSession();
   }
 }
@@ -2339,18 +2445,18 @@ function renderInit(){
   mount('<div class="auth-page"><div class="auth-card">'+
     '<div class="logo-big">绩</div><h1>管理员初始化</h1>'+
     '<p class="sub">首次使用，请设置管理员用户名与密码。</p>'+
-    '<div class="field"><label>管理员用户名</label><input id="i-user" autocomplete="off" placeholder="请输入用户名（至少 2 位）"></div>'+
-    '<div class="field"><label>管理员密码</label><input id="i-pwd" type="password" placeholder="请输入密码（至少 4 位）"></div>'+
-    '<div class="field"><label>确认密码</label><input id="i-pwd2" type="password" placeholder="请再次输入密码"></div>'+
+    '<div class="field"><label>管理员用户名</label><input id="i-user" autocomplete="off" placeholder="请填写管理员用户名（至少 2 位）"></div>'+
+    '<div class="field"><label>管理员密码</label><input id="i-pwd" type="password" placeholder="请设置密码（至少 4 位）"></div>'+
+    '<div class="field"><label>确认密码</label><input id="i-pwd2" type="password" placeholder="请再次填写密码"></div>'+
     '<div class="err" id="i-err"></div>'+
     '<button class="btn primary block" id="i-submit">完成初始化并进入登录</button>'+
     '<div class="auth-foot">数据保存在当前浏览器 LocalStorage，清除缓存会丢失，请定期备份。</div>'+
   '</div></div>');
   const submit=()=>{
     const u=val('i-user'),p=$('i-pwd').value,p2=$('i-pwd2').value;
-    if(u.length<2) return $('i-err').textContent='用户名至少 2 位';
-    if(p.length<4) return $('i-err').textContent='密码至少 4 位';
-    if(p!==p2) return $('i-err').textContent='两次输入的密码不一致';
+    if(u.length<2) return $('i-err').textContent='💡提示：用户名不能少于 2 位，建议使用易记的英文或数字组合';
+    if(p.length<4) return $('i-err').textContent='💡提示：密码不能少于 4 位，建议字母搭配数字';
+    if(p!==p2) return $('i-err').textContent='💡提示：两次输入的密码不一致，请核对后重新输入';
     $('i-err').textContent='';
     DB.admin={username:u,password:p}; save('admin');
     logAct('管理员初始化','创建管理员账号 '+u,'账号');
@@ -2363,13 +2469,13 @@ function renderInit(){
 function renderLogin(){
   syncMaintenance();   // 若已到设定结束时间，先自动关闭维护再渲染登录页
   mount('<div class="auth-page"><div class="auth-card">'+
-    '<div class="logo-big">绩</div><h1>桂林市第三中学成绩管理系统</h1>'+
+    '<div class="logo-big">绩</div><h1>学校模拟考试系统项目</h1>'+
     '<p class="sub">请选择与账号对应的角色登录</p>'+
     backupReminderHtml()+
     dataNoticeHtml()+
     loginMaintenanceHtml()+
-    '<div class="field"><label>用户名</label><input id="l-user" autocomplete="off" placeholder="请输入用户名"></div>'+
-    '<div class="field"><label>密码</label><input id="l-pwd" type="password" placeholder="请输入密码"></div>'+
+    '<div class="field"><label>用户名</label><input id="l-user" autocomplete="off" placeholder="请填写登录用户名"></div>'+
+    '<div class="field"><label>密码</label><input id="l-pwd" type="password" placeholder="请填写登录密码"></div>'+
     '<div class="field"><label>角色</label><select id="l-role">'+
       '<option value="admin">管理员</option>'+
       '<option value="leader:年级主任">年级主任</option>'+
@@ -2395,22 +2501,22 @@ function renderLogin(){
   const submit=()=>{
     syncMaintenance();
     const u=val('l-user'),p=$('l-pwd').value,sel=val('l-role');
-    if(!u||!p) return $('l-err').textContent='请输入用户名和密码';
+    if(!u||!p) return $('l-err').textContent='💡提示：请填写登录用户名和密码';
     const [role,wantedTitle]=sel.split(':');
     // 先校验账号密码再判断维护权限；管理员始终可登录，管理人员由开关决定，学生看白名单
     let id='',title='',name='',clsId=null,grade='';
     if(role==='admin'){
       if(!DB.admin||DB.admin.username!==u||DB.admin.password!==p)
-        return fail('管理员账号或密码错误（角色不匹配也无法登录）',sel);
+        return fail('💡提示：管理员账号或密码暂未匹配，请核对用户名、密码与所选角色',sel);
       id='admin';name=u;
     }else if(role==='leader'||role==='head'){
       const s=DB.staff.find(x=>x.username===u&&x.password===p&&x.role===role&&
         (!wantedTitle||staffTitle(x)===wantedTitle));
-      if(!s) return fail((wantedTitle||ROLE_NAME[role])+'账号或密码错误（角色不匹配也无法登录）',sel);
+      if(!s) return fail((wantedTitle||ROLE_NAME[role])+'💡提示：账号或密码暂未匹配，请核对用户名、密码与所选角色',sel);
       id=s.id;title=staffTitle(s);name=s.name;clsId=s.classId||null;grade=s.grade||'';
     }else{
       const s=DB.students.find(x=>x.username===u&&x.password===p);
-      if(!s) return fail('学生账号或密码错误（角色不匹配也无法登录）',sel);
+      if(!s) return fail('💡提示：学生账号或密码暂未匹配，请核对用户名、密码与所选角色',sel);
       id=s.id;name=s.name;
     }
     if(maintenanceBlocked(role,id)){
@@ -2443,7 +2549,7 @@ function openForgotPwd(){
     title:'忘记密码 · 申请重置',width:560,hideOk:true,cancelText:'关闭',
     body:'<p class="hint">输入学生用户名提交重置申请，由 <b>班主任 / 年级主任 / 管理员</b> 处理后生效；'+
       '也可随时在此查询处理结果与新密码。本系统为本地浏览器存储，请勿使用真实敏感密码。</p>'+
-      '<div class="field"><label>学生用户名</label><input id="fp-user" autocomplete="off" placeholder="请输入学生用户名"></div>'+
+      '<div class="field"><label>学生用户名</label><input id="fp-user" autocomplete="off" placeholder="请填写学生用户名"></div>'+
       '<div class="field" style="margin-top:10px"><label>申请说明（可选）</label>'+
         '<input id="fp-reason" placeholder="如：忘记登录密码，申请重置"></div>'+
       '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:12px">'+
@@ -2474,7 +2580,7 @@ function openForgotPwd(){
 function docPage(title,crumb,content){
   if(session) return page(title,crumb,content);
   return '<header class="topbar"><div class="brand"><span class="logo">绩</span>'+
-    '<div><strong>桂林市第三中学成绩管理系统</strong></div></div>'+
+    '<div><strong>学校模拟考试系统项目</strong></div></div>'+
     '<div class="userbox">'+(DEMO?'<span class="demo-badge">演示模式｜修改不会保存</span>':'')+
     '<a class="btn ghost sm" href="#/about">项目首页</a>'+
     (DB.admin?'<a class="btn ghost sm" href="#/login">登录</a>':'<a class="btn ghost sm" href="#/init">初始化</a>')+
@@ -2486,7 +2592,7 @@ function docPage(title,crumb,content){
 function renderAbout(){
   const html='<div class="about-page"><div class="about-wrap">'+
     '<div class="about-hero"><div class="logo-big">绩</div>'+
-      '<h1>桂林市第三中学成绩管理系统</h1>'+
+      '<h1>学校模拟考试系统项目</h1>'+
       '<p>纯前端本地成绩管理系统，数据保存在你的浏览器，不上传任何服务器</p>'+
       '<p style="margin-top:8px;font-size:12px;opacity:.8">'+esc(APP_VERSION)+' ｜ 构建 '+esc(BUILD_TIME)+' ｜ GitHub Pages 静态托管</p>'+
     '</div>'+
@@ -2693,7 +2799,7 @@ function renderChangelog(){
 /* ---------- 数据分享：备份 JSON ↔ 纯文本 ---------- */
 function renderShare(){
   if(session&&session.role==='student'){
-    toast('权限不足，已返回学生首页','err'); setHash('#/student'); return;
+    toast('💡提示：该页面不在你的权限范围，已返回学生首页','err'); setHash('#/student'); return;
   }
   if(DEMO) return demoLockedPage('数据分享');
   const content=dataNoticeHtml()+
@@ -2708,7 +2814,7 @@ function renderShare(){
     '</div>'+
     '<div class="card"><h2>粘贴文本导入数据</h2>'+
       '<p class="hint">粘贴由本系统导出的完整备份 JSON 文本，先做版本与完整性校验，再二次确认恢复。'+
-      '<b style="color:var(--danger)">恢复将覆盖当前所有本地数据</b>。</p>'+
+      '<b>恢复将覆盖当前所有本地数据</b>。</p>'+
       '<textarea class="share-area" id="sh-in" placeholder="在此粘贴备份 JSON 文本"></textarea>'+
       '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:12px">'+
         '<button class="btn primary" id="sh-validate">校验备份</button>'+
@@ -2719,7 +2825,7 @@ function renderShare(){
   mount(docPage('数据分享','首页 / 数据分享',content));
   const parseIn=()=>{
     try{ return JSON.parse($('sh-in').value.trim()); }
-    catch(e){ $('sh-err').textContent='JSON 解析失败：'+e.message; return null; }
+    catch(e){ $('sh-err').textContent='💡提示：JSON 解析未成功，请核对内容是否完整：'+e.message; return null; }
   };
   $('sh-gen').onclick=()=>{
     $('sh-out').value=JSON.stringify(buildFullBackup(),null,2);
@@ -2727,13 +2833,13 @@ function renderShare(){
     logAct('生成备份文本','数据分享页生成完整备份纯文本','导出');
   };
   $('sh-copy').onclick=async()=>{
-    if(!$('sh-out').value.trim()) return toast('请先生成备份文本','err');
+    if(!$('sh-out').value.trim()) return toast('💡提示：请先生成备份文本，再复制到剪贴板','err');
     const t=$('sh-out').value;
     try{
       if(navigator.clipboard&&navigator.clipboard.writeText) await navigator.clipboard.writeText(t);
       else{ const ta=$('sh-out'); ta.select(); document.execCommand('copy'); }
       toast('已复制到剪贴板','ok');
-    }catch(e){ toast('复制失败，请手动全选文本复制','err'); }
+    }catch(e){ toast('💡提示：自动复制未成功，请手动全选文本复制','err'); }
   };
   $('sh-json').onclick=()=>{ if(downloadJSON('完整备份.json',buildFullBackup())!==false) toast('已导出完整备份','ok'); };
   $('sh-validate').onclick=()=>{
@@ -2741,7 +2847,7 @@ function renderShare(){
     const chk=validateBackup(d);
     $('sh-msg').innerHTML=chk.ok?
       '✅ '+esc(chk.msg)+'：版本 v'+esc(String(chk.version))+'，导出时间 '+esc(String(chk.exportedAt)):
-      '<span style="color:var(--danger)">❌ '+esc(chk.msg)+'</span>';
+      '<span style="color:var(--warn)">💡提示：'+esc(chk.msg)+'，请核对备份内容后重试</span>';
   };
   $('sh-restore').onclick=async()=>{
     $('sh-err').textContent='';
@@ -2775,7 +2881,7 @@ function renderSettings(){
   mount(page('全局设置','首页 / 全局设置',content));
   $('se-save').onclick=()=>{
     const prefix=$('se-prefix').value.trim();
-    if(!prefix) return $('se-err').textContent='导出文件名前缀不能为空';
+    if(!prefix) return $('se-err').textContent='💡提示：导出文件名前缀不能为空，可填写如「桂林三中_」';
     DB.settings.ui={theme:val('se-theme')==='dark'?'dark':'light',
       density:['compact','normal','loose'].includes(val('se-density'))?val('se-density'):'normal',
       exportPrefix:prefix};
@@ -2809,8 +2915,8 @@ function renderTerms(){
   mount(page('学期管理','首页 / 学期管理',content));
   $('tr-add').onclick=()=>{
     const n=val('tr-name');
-    if(!n) return $('tr-err').textContent='请输入学期名称';
-    if(DB.terms.includes(n)) return $('tr-err').textContent='该学期已存在';
+    if(!n) return $('tr-err').textContent='💡提示：请填写学期名称，如「2026-2027学年 第一学期」';
+    if(DB.terms.includes(n)) return $('tr-err').textContent='💡提示：这个学期名称已经存在，请更换一个';
     DB.terms.push(n); save('terms');
     logAct('新增学期',n,'维护'); toast('学期已添加','ok'); renderTerms();
   };
@@ -2820,8 +2926,8 @@ function renderTerms(){
       body:'<div class="field"><label>新名称</label><input id="tre-name" value="'+esc(old)+'"></div><div class="err" id="tre-err"></div>',
       onOk(root){
         const nn=root.querySelector('#tre-name').value.trim();
-        if(!nn){ root.querySelector('#tre-err').textContent='名称不能为空'; return false; }
-        if(nn!==old&&DB.terms.includes(nn)){ root.querySelector('#tre-err').textContent='该学期已存在'; return false; }
+        if(!nn){ root.querySelector('#tre-err').textContent='💡提示：名称不能为空，请填写后保存'; return false; }
+        if(nn!==old&&DB.terms.includes(nn)){ root.querySelector('#tre-err').textContent='💡提示：这个学期名称已经存在，请更换一个'; return false; }
         DB.terms=DB.terms.map(t=>t===old?nn:t);
         DB.scores.forEach(r=>{ if((r.term||UNCLASSIFIED_TERM)===old) r.term=nn; });
         save('terms'); save('scores');
@@ -2860,7 +2966,7 @@ function renderSnapshots(){
     '<div class="card"><h2>快照列表 <span class="tag">'+DB.snapshots.length+' / 5</span></h2>'+rows+'</div>';
   mount(page('数据快照','首页 / 数据快照',content));
   $('sn-add').onclick=()=>{
-    if(DB.snapshots.length>=5) return $('sn-err').textContent='最多 5 个快照，请先删除旧快照';
+    if(DB.snapshots.length>=5) return $('sn-err').textContent='💡提示：最多保留 5 个快照，请先删除一个旧快照再创建';
     DB.snapshots.push({id:uid(),name:val('sn-name')||('快照 '+new Date().toLocaleString()),
       at:Date.now(),data:buildFullBackup()});
     save('snapshots'); logAct('创建数据快照','共 '+DB.snapshots.length+' 个','维护');
@@ -2874,7 +2980,10 @@ function renderSnapshots(){
   document.querySelectorAll('[data-snrestore]').forEach(b=>b.onclick=async()=>{
     const s=DB.snapshots.find(x=>x.id===b.dataset.snrestore); if(!s)return;
     if(!await confirmDialog('回滚快照 · 二次确认',
-      '<b style="color:var(--danger)">恢复将覆盖当前所有本地数据</b>，当前数据不可恢复。','确认回滚'))return;
+      '<div class="risk-box"><div class="risk-lead">本次操作会覆盖：</div>'+
+      '<ul class="risk-list"><li>当前全部本地数据（账号、成绩、公告、设置等）</li></ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">建议先导出一份当前数据；回滚后会退出登录。</div></div>','确认回滚'))return;
     await restoreBackupData(s.data);
   });
 }
@@ -3246,7 +3355,7 @@ const MAX_BATCH_CLASSES=200;   // 单次上限，防止误输入超大范围导�
 /** 模板用 {n} 表示编号，例如「高一({n})班」+ 1~10 → 高一(1)班 … 高一(10)班 */
 function openBatchClasses(){
   const grades=allGrades();
-  if(!grades.length) return toast('请先新增年级','err');
+  if(!grades.length) return toast('💡提示：请先新增年级，再批量创建班级','err');
   const defaultGrade=val('c-grade')||grades[0];
   const gradeOpts=grades.map(g=>'<option value="'+esc(g)+'"'+(g===defaultGrade?' selected':'')+'>'+esc(g)+'</option>').join('');
   const tpl0=defaultGrade+'({n})班';
@@ -3277,10 +3386,10 @@ function openBatchClasses(){
         err.textContent='';
         const grade=gradeEl.value, tpl=tplEl.value.trim();
         const rawFrom=String(fromEl.value).trim(), rawTo=String(toEl.value).trim();
-        if(!grade) return {err:'请选择所属年级'};
-        if(!tpl) return {err:'请填写名称模板'};
-        if(tpl.indexOf('{n}')<0) return {err:'名称模板必须包含 {n}（编号占位符）'};
-        if(!/^\d+$/.test(rawFrom)||!/^\d+$/.test(rawTo)) return {err:'起始与结束编号需为非负整数'};
+        if(!grade) return {err:'💡提示：请选择所属年级，便于班级分年级管理'};
+        if(!tpl) return {err:'💡提示：请填写名称模板，需包含 {n} 作为班号占位符'};
+        if(tpl.indexOf('{n}')<0) return {err:'💡提示：名称模板需包含 {n}（编号占位符），例如「高一({n})班」'};
+        if(!/^\d+$/.test(rawFrom)||!/^\d+$/.test(rawTo)) return {err:'💡提示：起始与结束编号需为非负整数，且结束编号不小于起始编号'};
         const from=Number(rawFrom),to=Number(rawTo);
         if(from>to) return {err:'起始编号不能大于结束编号'};
         const count=to-from+1;
@@ -3322,12 +3431,12 @@ function openBatchClasses(){
       const grade=gradeEl.value, tpl=tplEl.value.trim();
       const rawFrom=String(fromEl.value).trim(), rawTo=String(toEl.value).trim();
       const fail=msg=>{ err.textContent=msg; return false; };
-      if(!grade) return fail('请选择所属年级');
-      if(!tpl||tpl.indexOf('{n}')<0) return fail('名称模板必须包含 {n}（编号占位符）');
-      if(!/^\d+$/.test(rawFrom)||!/^\d+$/.test(rawTo)) return fail('起始与结束编号需为非负整数');
+      if(!grade) return fail('💡提示：请选择所属年级，便于班级分年级管理');
+      if(!tpl||tpl.indexOf('{n}')<0) return fail('💡提示：名称模板需包含 {n}（编号占位符），例如「高一({n})班」');
+      if(!/^\d+$/.test(rawFrom)||!/^\d+$/.test(rawTo)) return fail('💡提示：起始与结束编号需为非负整数，且结束编号不小于起始编号');
       const from=Number(rawFrom),to=Number(rawTo);
-      if(from>to) return fail('起始编号不能大于结束编号');
-      if(to-from+1>MAX_BATCH_CLASSES) return fail('单次最多 '+MAX_BATCH_CLASSES+' 个班级');
+      if(from>to) return fail('💡提示：起始编号不能大于结束编号，请调整范围后重试');
+      if(to-from+1>MAX_BATCH_CLASSES) return fail('💡提示：单次最多创建 '+MAX_BATCH_CLASSES+' 个班级，可缩小编号范围后重试');
       const seen=new Set(DB.classes.map(classLabel));   // 唯一性 = 年级 + 名称，与单个新增一致
       const added=[],skipped=[];
       for(let n=from;n<=to;n++){
@@ -3445,8 +3554,8 @@ function renderOrg(){
 
   $('g-add').onclick=()=>{
     const g=val('g-name');
-    if(!g) return $('g-err').textContent='请输入年级名称';
-    if(DB.grades.includes(g)) return $('g-err').textContent='该年级已存在';
+    if(!g) return $('g-err').textContent='💡提示：请填写年级名称，如「高一」';
+    if(DB.grades.includes(g)) return $('g-err').textContent='💡提示：这个年级已经存在，请更换名称';
     $('g-err').textContent=''; DB.grades.push(g); save('grades');
     toast('已新增年级','ok'); renderOrg();
   };
@@ -3457,7 +3566,13 @@ function renderOrg(){
   document.querySelectorAll('[data-delgrade]').forEach(b=>b.onclick=async()=>{
     const g=b.dataset.delgrade, n=DB.classes.filter(c=>c.grade===g).length;
     const ok=await confirmDialog('删除年级',
-      '确定删除年级 <b>'+esc(g)+'</b> 吗？<br>该年级下有 <b>'+n+'</b> 个班级，其年级标记会改为「'+NO_GRADE+'」，成绩不会删除。','确认删除');
+      '<div class="risk-box"><div class="risk-lead">本次操作会影响以下数据：</div>'+
+      '<ul class="risk-list">'+
+        '<li>年级 <b>'+esc(g)+'</b> 将从年级列表移除</li>'+
+        '<li>其下 <b>'+n+'</b> 个班级的年级标记改为「'+NO_GRADE+'」</li>'+
+      '</ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">成绩记录不会删除，可稍后重新新增该年级。</div></div>','确认删除');
     if(!ok) return;
     DB.grades=DB.grades.filter(x=>x!==g);
     // 年级被移除后班级归入「未分组年级」；若已存在同名班级，加原年级前缀避免混淆
@@ -3475,12 +3590,12 @@ function renderOrg(){
   $('c-batch').onclick=openBatchClasses;
   $('c-add').onclick=()=>{
     const n=val('c-name'),g=val('c-grade');
-    if(!n) return $('c-err').textContent='请输入班级名称';
-    if(!g) return $('c-err').textContent='请选择所属年级';
+    if(!n) return $('c-err').textContent='💡提示：请填写班级名称，如「高一(1)班」';
+    if(!g) return $('c-err').textContent='💡提示：请选择所属年级，便于班级分年级管理';
     // 唯一性 = 年级 + 名称：同一年级内不可重名，不同年级允许同名班级
     const label=classLabel({name:n,grade:g});
     if(DB.classes.some(c=>classLabel(c)===label))
-      return $('c-err').textContent='班级「'+label+'」已存在；如需同名班级请选择其它年级';
+      return $('c-err').textContent='💡提示：班级「'+label+'」已存在；如需同名班级，请选择其它年级再创建';
     $('c-err').textContent='';
     DB.classes.push({id:uid(),name:n,grade:g}); save('classes');
     toast('已新增班级 '+label,'ok'); renderOrg();
@@ -3489,7 +3604,14 @@ function renderOrg(){
     const id=b.dataset.delclass, c=DB.classes.find(x=>x.id===id); if(!c) return;
     const n=DB.students.filter(s=>classIdOf(s)===id).length;
     const ok=await confirmDialog('删除班级',
-      '确定删除班级 <b>'+esc(classLabel(c))+'</b> 吗？<br>该班 <b>'+n+'</b> 名学生会被标记为「'+UNCLASSIFIED+'」，成绩记录保留；相关班主任账号需重新指定班级。','确认删除');
+      '<div class="risk-box"><div class="risk-lead">本次操作会影响以下数据：</div>'+
+      '<ul class="risk-list">'+
+        '<li>班级 <b>'+esc(classLabel(c))+'</b> 将从班级列表移除</li>'+
+        '<li>该班 <b>'+n+'</b> 名学生标记为「'+UNCLASSIFIED+'」</li>'+
+        '<li>相关班主任账号需重新指定管辖班级</li>'+
+      '</ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">成绩记录会保留，不会随班级删除。</div></div>','确认删除');
     if(!ok) return;
     DB.classes=DB.classes.filter(x=>x.id!==id);
     DB.students.forEach(s=>{ if(s.classId===id){ s.classId=null;s.className=UNCLASSIFIED;s.grade=NO_GRADE; } });
@@ -3501,12 +3623,12 @@ function renderOrg(){
     const u=val('sf-user'),p=val('sf-pwd'),n=val('sf-name'),sel=val('sf-title');
     const [role,title]=sel.split('|');
     const cid=val('sf-class'),g=val('sf-grade');
-    if(!u||!p||!n) return $('sf-err').textContent='用户名、密码、姓名均为必填';
+    if(!u||!p||!n) return $('sf-err').textContent='💡提示：用户名、密码、姓名均为必填，请补充后再保存';
     if(DB.staff.some(x=>x.username===u)||DB.students.some(x=>x.username===u)||(DB.admin&&DB.admin.username===u))
-      return $('sf-err').textContent='该用户名已存在';
-    if(role==='head'&&!cid) return $('sf-err').textContent='班主任必须选择管辖班级';
+      return $('sf-err').textContent='💡提示：这个用户名已经被占用，请更换';
+    if(role==='head'&&!cid) return $('sf-err').textContent='💡提示：班主任需指定管辖班级，请选择后再保存';
     if(role==='head'&&DB.staff.some(x=>x.role==='head'&&x.classId===cid))
-      return $('sf-err').textContent='该班级已有班主任账号';
+      return $('sf-err').textContent='💡提示：该班级已有班主任账号，可更换班级或调整原账号职务';
     $('sf-err').textContent='';
     const contact=readContact(document);
     DB.staff.push({id:uid(),username:u,password:p,name:n,role,title,
@@ -3533,12 +3655,12 @@ function renderOrg(){
     openModal({
       title:'修改密码 · '+s.name,
       body:'<p class="hint">'+esc(staffTitle(s))+'账号：'+esc(s.username)+'</p>'+
-           '<div class="field" style="margin-top:10px"><label>新密码</label><input id="np" type="password" placeholder="请输入新密码"></div>'+
+           '<div class="field" style="margin-top:10px"><label>新密码</label><input id="np" type="password" placeholder="请填写新密码"></div>'+
            '<div class="err" id="np-err"></div>',
       okText:'保存',
       onOk(root){
         const p=root.querySelector('#np').value.trim();
-        if(!p){ root.querySelector('#np-err').textContent='密码不能为空'; return false; }
+        if(!p){ root.querySelector('#np-err').textContent='💡提示：新密码不能为空，建议字母搭配数字'; return false; }
         s.password=p; save('staff'); toast('密码已修改','ok'); renderOrg(); return true;
       }
     });
@@ -3566,9 +3688,9 @@ function renderOrg(){
         const [newRole,newTitle]=root.querySelector('#sc-title').value.split('|');
         const cid=root.querySelector('#sc-c').value, g=root.querySelector('#sc-g').value;
         if(newRole==='head'){
-          if(!cid){ root.querySelector('#sc-err').textContent='班主任必须选择管辖班级'; return false; }
+          if(!cid){ root.querySelector('#sc-err').textContent='💡提示：班主任需指定管辖班级，请选择后再保存'; return false; }
           if(DB.staff.some(x=>x.role==='head'&&x.id!==s.id&&x.classId===cid)){
-            root.querySelector('#sc-err').textContent='该班级已有班主任账号'; return false; }
+            root.querySelector('#sc-err').textContent='💡提示：该班级已有班主任账号，可更换班级或调整原账号职务'; return false; }
         }
         s.role=newRole; s.title=newTitle;
         s.classId=newRole==='head'?cid:null;
@@ -3580,7 +3702,12 @@ function renderOrg(){
   document.querySelectorAll('[data-delstaff]').forEach(b=>b.onclick=async()=>{
     const s=DB.staff.find(x=>x.id===b.dataset.delstaff); if(!s) return;
     const ok=await confirmDialog('删除管理人员',
-      '确定删除 <b>'+esc(s.name)+'（'+esc(staffTitle(s))+'）</b> 的账号吗？<br>其已写评语会保留，操作不可恢复。','确认删除');
+      '<div class="risk-box"><div class="risk-lead">本次操作会删除以下数据：</div>'+
+      '<ul class="risk-list">'+
+        '<li>管理账号：<b>'+esc(s.name)+'（'+esc(staffTitle(s))+'）</b></li>'+
+      '</ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">其已写评语会保留，但该账号将无法继续登录。</div></div>','确认删除');
     if(!ok) return;
     DB.staff=DB.staff.filter(x=>x.id!==s.id);
     save('staff'); toast('已删除管理人员账号','ok'); renderOrg();
@@ -3619,7 +3746,7 @@ function bindComboPicker(root){
     l.classList.toggle('on',l.querySelector('input').checked));
   box.addEventListener('change',e=>{
     const checked=box.querySelectorAll('input:checked');
-    if(checked.length>3){ e.target.checked=false; toast('选科最多 3 科','err'); }
+    if(checked.length>3){ e.target.checked=false; toast('💡提示：选科最多 3 科，请先取消一科再勾选','err'); }
     sync();
   });
   root.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
@@ -3713,26 +3840,32 @@ function renderAdminStudents(){
   tbody.addEventListener('change',e=>{ if(e.target.classList.contains('scheck'))syncBatch(); });
   $('s-batchdel').onclick=async()=>{
     const ids=checkedIds().filter(id=>{ const s=stuOf(id); return s&&canEditStudent(s); });
-    if(!ids.length) return $('s-batch-err').textContent='没有可删除的学生账号';
+    if(!ids.length) return $('s-batch-err').textContent='💡提示：当前没有可删除的学生账号，请先勾选后再操作';
     const list2=ids.map(stuOf);
     const sc=DB.scores.filter(r=>ids.includes(r.studentId)).length;
     const cc=DB.comments.filter(c=>ids.includes(c.studentId)).length;
     const qc=DB.gradeRequests.filter(q=>ids.includes(q.studentId)||ids.includes(q.targetId)).length;
     const preview=list2.slice(0,10).map(s=>esc(s.name+'（'+s.username+'）')).join('、')+
       (list2.length>10?' 等':'');
+    /*已优化提示文案：分层展示操作后果，单独强调不可恢复*/
     const ok1=await confirmDialog('第 1 次确认 · 批量删除学生账号',
-      '将删除 <b>'+list2.length+'</b> 个学生账号：'+preview+'<br>'+
-      '同时删除其 <b>'+sc+'</b> 条成绩、<b>'+cc+'</b> 条评语、<b>'+qc+'</b> 条成绩查看申请，并清理相关消息收件人。<br>'+
-      '该操作<b>不可恢复</b>。','我已确认，继续');
+      '<div class="risk-box"><div class="risk-lead">本次操作会删除以下数据：</div>'+
+      '<ul class="risk-list">'+
+        '<li><b>'+list2.length+'</b> 个学生账号：'+preview+'</li>'+
+        '<li>关联 <b>'+sc+'</b> 条成绩、<b>'+cc+'</b> 条评语</li>'+
+        '<li>关联 <b>'+qc+'</b> 条成绩查看申请及消息收件人</li>'+
+      '</ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">建议先在「数据管理」导出完整备份；下一步还需输入「删除」完成二次确认。</div></div>','我已确认，继续');
     if(!ok1) return;
     const ok2=await openModal({
       title:'第 2 次确认 · 输入文字',width:420,okText:'确认批量删除',
-      body:'<p class="confirm-text">请输入 <b>删除</b> 两个字以确认执行。</p>'+
+      body:'<p class="confirm-text">请填写 <b>删除</b> 两个字以确认执行，避免误操作。</p>'+
         '<div class="field" style="margin-top:12px"><input id="bdel" placeholder="在此输入：删除"></div>'+
         '<div class="err" id="bdel-err"></div>',
       onOk(root){
         if(root.querySelector('#bdel').value.trim()!=='删除'){
-          root.querySelector('#bdel-err').textContent='输入不正确，已取消删除'; return false; }
+          root.querySelector('#bdel-err').textContent='💡提示：输入不匹配，已取消删除，请输入「删除」两个字'; return false; }
         return true;
       }
     });
@@ -3749,10 +3882,10 @@ function renderAdminStudents(){
   $('s-add').onclick=()=>{
     const u=val('s-user'),p=val('s-pwd'),n=val('s-name'),cid=val('s-class');
     const combo=readCombo(document);
-    if(!u||!p||!n||!cid) return $('s-err').textContent='用户名、密码、姓名、班级均为必填';
-    if(session.role==='head'&&cid!==session.classId) return $('s-err').textContent='班主任只能在本班创建账号';
+    if(!u||!p||!n||!cid) return $('s-err').textContent='💡提示：用户名、密码、姓名、班级均为必填，请补充后再保存';
+    if(session.role==='head'&&cid!==session.classId) return $('s-err').textContent='💡提示：班主任只能在本班创建账号，请重新选择班级';
     if(DB.students.some(x=>x.username===u)||DB.staff.some(x=>x.username===u)||(DB.admin&&DB.admin.username===u))
-      return $('s-err').textContent='该用户名已存在';
+      return $('s-err').textContent='💡提示：这个用户名已经被占用，请更换';
     $('s-err').textContent='';
     DB.students.push({id:uid(),username:u,password:p,name:n,classId:cid,combo});
     save('students'); toast('已新增学生账号','ok'); renderAdminStudents();
@@ -3760,25 +3893,31 @@ function renderAdminStudents(){
   if($('s-import')) $('s-import').onclick=()=>openImportStudents();
   document.querySelectorAll('[data-editstu]').forEach(b=>b.onclick=()=>openEditStudent(b.dataset.editstu));
   document.querySelectorAll('[data-pwd]').forEach(b=>b.onclick=()=>{
-    const s=stuOf(b.dataset.pwd); if(!s||!canEditStudent(s)) return toast('权限不足','err');
+    const s=stuOf(b.dataset.pwd); if(!s||!canEditStudent(s)) return toast('💡提示：权限不足，请在本人权限范围内操作','err');
     openModal({
       title:'修改密码 · '+s.name,
       body:'<p class="hint">学生用户名：'+esc(s.username)+'</p>'+
-           '<div class="field" style="margin-top:10px"><label>新密码</label><input id="np" type="password" placeholder="请输入新密码"></div>'+
+           '<div class="field" style="margin-top:10px"><label>新密码</label><input id="np" type="password" placeholder="请填写新密码"></div>'+
            '<div class="err" id="np-err"></div>',
       okText:'保存',
       onOk(root){
         const p=root.querySelector('#np').value.trim();
-        if(!p){ root.querySelector('#np-err').textContent='密码不能为空'; return false; }
+        if(!p){ root.querySelector('#np-err').textContent='💡提示：新密码不能为空，建议字母搭配数字'; return false; }
         s.password=p; save('students'); toast('密码已修改','ok'); renderAdminStudents(); return true;
       }
     });
   });
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
-    const s=stuOf(b.dataset.del); if(!s||!canEditStudent(s)) return toast('权限不足','err');
+    const s=stuOf(b.dataset.del); if(!s||!canEditStudent(s)) return toast('💡提示：权限不足，请在本人权限范围内操作','err');
     const n=DB.scores.filter(r=>r.studentId===s.id).length;
     const ok=await confirmDialog('删除学生账号',
-      '确定删除学生 <b>'+esc(s.name)+'（'+esc(s.username)+'）</b> 吗？<br>该生的 <b>'+n+'</b> 条成绩记录与相关评语也会一并删除，操作不可恢复。','确认删除');
+      '<div class="risk-box"><div class="risk-lead">本次操作会删除以下数据：</div>'+
+      '<ul class="risk-list">'+
+        '<li>学生账号：<b>'+esc(s.name)+'（'+esc(s.username)+'）</b></li>'+
+        '<li>关联 <b>'+n+'</b> 条成绩记录与评语、消息、查看申请</li>'+
+      '</ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">建议先导出备份；删除后该学生将无法登录。</div></div>','确认删除');
     if(!ok) return;
     removeStudents([s.id]);
     toast('已删除学生及其成绩、评语、消息与申请','ok'); renderAdminStudents();
@@ -3786,7 +3925,7 @@ function renderAdminStudents(){
 }
 /** 编辑学生：姓名、班级、选科 */
 function openEditStudent(id){
-  const s=stuOf(id); if(!s||!canEditStudent(s)) return toast('权限不足','err');
+  const s=stuOf(id); if(!s||!canEditStudent(s)) return toast('💡提示：权限不足，请在本人权限范围内操作','err');
   const classOptions=allClassesSorted().map(c=>'<option value="'+esc(c.id)+'"'+
     (c.id===s.classId?' selected':'')+'>'+esc(classLabel(c))+'</option>').join('');
   const combos=ELECTIVES.map(sub=>'<label class="chk" data-sub="'+sub+'"><input type="checkbox" value="'+sub+'"'+
@@ -3807,7 +3946,7 @@ function openEditStudent(id){
     onOpen(root){
       const box=root.querySelector('#combo-box');
       const sync=()=>box.querySelectorAll('.chk').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));
-      box.addEventListener('change',e=>{ if(box.querySelectorAll('input:checked').length>3){ e.target.checked=false;toast('选科最多 3 科','err'); } sync(); });
+      box.addEventListener('change',e=>{ if(box.querySelectorAll('input:checked').length>3){ e.target.checked=false;toast('💡提示：选科最多 3 科，请先取消一科再勾选','err'); } sync(); });
       root.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
         const p=COMBO_PRESETS[Number(b.dataset.preset)];
         box.querySelectorAll('input').forEach(i=>i.checked=p.includes(i.value)); sync();
@@ -3818,8 +3957,8 @@ function openEditStudent(id){
     onOk(root){
       const n=root.querySelector('#es-name').value.trim();
       const cid=root.querySelector('#es-class').value;
-      if(!n){ root.querySelector('#es-err').textContent='姓名不能为空'; return false; }
-      if(session.role==='head'&&cid!==session.classId){ root.querySelector('#es-err').textContent='班主任只能把学生留在本班'; return false; }
+      if(!n){ root.querySelector('#es-err').textContent='💡提示：姓名不能为空，请填写学生姓名后保存'; return false; }
+      if(session.role==='head'&&cid!==session.classId){ root.querySelector('#es-err').textContent='💡提示：班主任只能把学生留在本班，请核对班级后保存'; return false; }
       const combo=[...root.querySelectorAll('#combo-box input:checked')].map(i=>i.value);
       s.name=n; s.classId=cid||null; s.combo=combo;
       const c=DB.classes.find(x=>x.id===cid);
@@ -3870,7 +4009,7 @@ function bindScoreForm(p){
       if(r.ok&&r.value!==null) total+=r.value; else if(!r.ok) bad.push(sub+'('+r.msg+')');
     });
     $(p+'-total').textContent=fmtNum(total);
-    $(p+'-err').textContent=bad.length?('分数不合法：'+bad.join('、')):'';
+    $(p+'-err').textContent=bad.length?('💡提示：以下科目分数需核对：'+bad.join('、')):'';
   };
   SUBJECTS.forEach(sub=>$(p+'-s-'+sub).addEventListener('input',update));
   const sel=$(p+'-exam'),custom=$(p+'-examCustom');
@@ -3882,7 +4021,7 @@ function bindScoreForm(p){
     SUBJECTS.forEach(sub=>{
       const el=$(p+'-s-'+sub);
       if(el) el.placeholder=allowed.includes(sub)
-        ? '0~'+maxOf(sub)+'，留空为未考' : '该生未选此科，请留空';
+        ? '0~'+maxOf(sub)+'，留空为未考' : '该生未选此科，建议留空';
     });
     const h=$(p+'-combo');
     if(h) h.textContent=hasCombo
@@ -3897,21 +4036,21 @@ function collectScoreForm(p){
   const exam=sel==='自定义'?val(p+'-examCustom'):sel;
   const date=val(p+'-date');
   const fail=m=>({ok:false,msg:m});
-  if(!studentId) return fail('请选择学生');
+  if(!studentId) return fail('💡提示：请先选择学生，再继续操作');
   const s=stuOf(studentId);
-  if(!s||!canEditStudent(s)) return fail('权限不足：只能管理本班学生');
-  if(!exam) return fail('请填写考试名称');
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail('请选择考试日期');
+  if(!s||!canEditStudent(s)) return fail('💡提示：权限不足，只能管理本班学生，请重新选择');
+  if(!exam) return fail('💡提示：请填写考试名称，便于按批次统计');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail('💡提示：请选择考试日期，格式如 2026-12-04');
   const scores={};
   for(const sub of SUBJECTS){
     const r=parseScore($(p+'-s-'+sub).value.trim(),sub);
     if(!r.ok) return fail(sub+'：'+r.msg);
     if(r.value!==null) scores[sub]=r.value;
   }
-  if(!Object.keys(scores).length) return fail('请至少录入一科分数');
+  if(!Object.keys(scores).length) return fail('💡提示：请至少录入一科分数，其余科目可留空表示未考');
   const allowed=allowedSubjects(s);
   const extra=SUBJECTS.filter(sub=>!allowed.includes(sub)&&typeof scores[sub]==='number');
-  if(extra.length) return fail('该生选科为'+comboName(s)+'，不能录入非选科科目：'+extra.join('、')+'，请清空后再保存');
+  if(extra.length) return fail('💡提示：该生选科为'+comboName(s)+'，暂不录入 '+extra.join('、')+'；请清空这些科目后再保存');
   const term=val(p+'-term')||UNCLASSIFIED_TERM;   // 【新增】考试批次绑定学期
   return {ok:true,data:{studentId,exam,date,term,scores,total:totalOf(scores)}};
 }
@@ -3929,8 +4068,9 @@ function renderAdminScores(){
   const termOpts='<option value="">全部学期</option>'+(Array.isArray(DB.terms)?DB.terms:[UNCLASSIFIED_TERM]).map(t=>
     '<option value="'+esc(t)+'"'+(scoreFilter.term===t?' selected':'')+'>'+esc(t)+'</option>').join('');
   const addCard=readOnly?'':
-    '<div class="card"><h2>'+(isHead?'提交成绩（需审核）':'新增成绩')+' <span class="tag">总分自动计算</span></h2>'+
-      (isHead?'<div class="review-bar">⏳ 班主任提交的成绩不会立即显示给学生，需 <b>管理员</b> 或 <b>年级主任</b> 在「成绩审核」中通过后生效；提交后学生端显示「成绩正在审核中」。</div>':'')+
+    '<div class="card"><h2>'+(isHead?'提交成绩（需审核）':'新增成绩')+
+      (isHead?'<span class="rule-badge" title="班主任提交的成绩不会立即显示给学生，需管理员或年级主任在「成绩审核」中通过后生效；提交后学生端显示「成绩正在审核中」。鼠标悬停可查看完整规则">ⓘ 审核规则</span>':'')+
+      ' <span class="tag">总分自动计算</span></h2>'+
       scoreFieldsHtml('add',null)+
       '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px">'+
         '<button class="btn primary" id="a-submit">'+(isHead?'提交成绩审核':'保存成绩')+'</button>'+
@@ -3959,7 +4099,7 @@ function renderAdminScores(){
     $('a-submit').onclick=()=>{
       const r=collectScoreForm('add');
       if(!r.ok) return toast(r.msg,'err');
-      if(findDup(r.data,null)) return toast('该学生本次考试成绩已存在（含待审核记录），请在下方列表点击「编辑」','err');
+      if(findDup(r.data,null)) return toast('💡提示：该学生本次考试成绩已存在（含待审核记录），请在下方列表点击「编辑」修改','err');
       const headSubmit=session.role==='head';
       DB.scores.push(Object.assign({id:uid(),createdAt:Date.now(),
         status:headSubmit?'pending':'approved',
@@ -4055,7 +4195,7 @@ async function toggleScoreCheat(recId){
     onOpen(root){ bindCheatSubjectPicker(root); },
     onOk(root){
       const reason=root.querySelector('#sc-reason').value.trim();
-      if(!reason){ root.querySelector('#sc-err').textContent='请填写情况说明'; return false; }
+      if(!reason){ root.querySelector('#sc-err').textContent='💡提示：请填写情况说明，便于复核时了解详情'; return false; }
       DB.cheating.push({id:uid(),studentId:rec.studentId,exam:rec.exam,date:rec.date,reason,
         subjects:readCheatSubjects(root),
         source:'admin',status:'confirmed',reporterId:session.id,
@@ -4068,20 +4208,21 @@ async function toggleScoreCheat(recId){
 function openEditScore(id){
   const rec=DB.scores.find(r=>r.id===id); if(!rec)return;
   const s=stuOf(rec.studentId);
-  if(!canEditStudent(s)) return toast('权限不足：只能修改本班成绩','err');
+  if(!canEditStudent(s)) return toast('💡提示：权限不足，只能修改本班成绩，请核对所选学生','err');
   const isHead=session.role==='head';
   const resubmit=rec.status==='pending'||rec.status==='rejected';
-  if(isHead&&hasPendingChange(rec)) return toast('已有待审核的修改 / 删除申请，请等待审核结果','err');
+  if(isHead&&hasPendingChange(rec)) return toast('💡提示：已有待审核的修改 / 删除申请，可等待审核结果或先撤回原申请','err');
   openModal({
     title:(isHead?(resubmit?'修改并重新提交审核 · ':'提交成绩修改审核 · '):'编辑成绩 · ')+(s?s.name:''),
-    body:(isHead?'<div class="review-bar">本次修改需 <b>管理员</b> 或 <b>年级主任</b> 审核通过后才生效；'+
-      '审核期间学生端仍显示原成绩，并提示「成绩正在审核中」。</div>':'')+scoreFieldsHtml('edit',rec),
+    body:(isHead?'<div style="margin-bottom:10px"><span class="rule-badge" '+
+      'title="本次修改需管理员或年级主任审核通过后才生效；审核期间学生端仍显示原成绩，并提示「成绩正在审核中」">ⓘ 审核规则</span></div>':'')+
+      scoreFieldsHtml('edit',rec),
     width:800,okText:isHead?'提交审核':'保存修改',
     onOpen(){ bindScoreForm('edit'); },
     onOk(){
       const r=collectScoreForm('edit');
       if(!r.ok){ toast(r.msg,'err'); return false; }
-      if(findDup(r.data,rec.id)){ toast('同一学生本次考试已存在其它记录（含待审核记录）','err'); return false; }
+      if(findDup(r.data,rec.id)){ toast('💡提示：同一学生本次考试已有其它记录（含待审核记录），请核对后重试','err'); return false; }
       if(isHead){
         if(resubmit){
           // 待审核 / 已驳回的「新增」记录：直接改内容并重新提交
@@ -4106,7 +4247,7 @@ function openEditScore(id){
 async function delScore(id){
   const rec=DB.scores.find(r=>r.id===id); if(!rec)return;
   const s=stuOf(rec.studentId);
-  if(!canEditStudent(s)) return toast('权限不足','err');
+  if(!canEditStudent(s)) return toast('💡提示：权限不足，请在本人权限范围内操作','err');
   const isHead=session.role==='head';
   const unapproved=rec.status==='pending'||rec.status==='rejected';
   // 班主任：撤回自己的待审新增，或撤销尚未处理的删除申请
@@ -4122,7 +4263,7 @@ async function delScore(id){
   }
   // 班主任：对已生效成绩提交「删除申请」
   if(isHead){
-    if(hasPendingChange(rec)) return toast('已有待审核申请，请等待审核结果','err');
+    if(hasPendingChange(rec)) return toast('💡提示：已有待审核申请，可等待审核结果或先撤回原申请','err');
     const ok=await confirmDialog('提交成绩删除申请',
       '将向 <b>管理员 / 年级主任</b> 提交对 <b>'+esc(s?s.name:'已删除学生')+'</b> 的「'+
       esc(rec.exam)+' · '+esc(rec.date)+'」成绩删除申请。<br>'+
@@ -4135,7 +4276,13 @@ async function delScore(id){
   }
   // 管理员：直接删除
   const ok=await confirmDialog('删除成绩',
-    '确定删除 <b>'+esc(s?s.name:'已删除学生')+'</b> 的「'+esc(rec.exam)+' · '+esc(rec.date)+'」成绩吗？<br>总分 <b>'+fmtNum(rec.total)+'</b>，该次考试关联的作弊记录也会一并删除，操作不可恢复。','确认删除');
+    '<div class="risk-box"><div class="risk-lead">本次操作会删除以下数据：</div>'+
+    '<ul class="risk-list">'+
+      '<li><b>'+esc(s?s.name:'已删除学生')+'</b> 的「'+esc(rec.exam)+' · '+esc(rec.date)+'」成绩（总分 <b>'+fmtNum(rec.total)+'</b>）</li>'+
+      '<li>该次考试关联的作弊记录</li>'+
+    '</ul>'+
+    '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+    '<div class="risk-sub">建议先导出备份；删除后该次成绩不再参与统计与排名。</div></div>','确认删除');
   if(!ok)return;
   removeScoreRecord(rec); toast('已删除成绩','ok'); renderAdminScores();
 }
@@ -4185,8 +4332,8 @@ function reviewItemHtml(item){
 /** 执行审核：action = approve / reject */
 async function doScoreReview(recId,type,action){
   const rec=DB.scores.find(r=>r.id===recId); if(!rec)return;
-  if(!canReviewScore()) return toast('权限不足：仅管理员 / 年级主任可审核','err');
-  if(!visibleScore(rec)) return toast('权限不足：该成绩不在你的管辖范围','err');
+  if(!canReviewScore()) return toast('💡提示：权限不足，成绩审核需管理员或年级主任处理','err');
+  if(!visibleScore(rec)) return toast('💡提示：权限不足，该成绩不在你的管辖范围','err');
   const s=stuOf(rec.studentId)||{};
   const verb=action==='approve'?'通过':'驳回';
   const tip=action==='approve'
@@ -4206,7 +4353,13 @@ async function doScoreReview(recId,type,action){
   if(!ok)return;
   if(action==='approve'&&type==='delete'){
     const ok2=await confirmDialog('二次确认 · 删除成绩',
-      '审核通过后将删除 <b>'+esc(s.name||'学生')+'</b> 的「'+esc(rec.exam+' · '+rec.date)+'」成绩及其关联作弊记录，操作不可恢复。','确认删除');
+      '<div class="risk-box"><div class="risk-lead">通过后本次操作会删除：</div>'+
+      '<ul class="risk-list">'+
+        '<li><b>'+esc(s.name||'学生')+'</b> 的「'+esc(rec.exam+' · '+rec.date)+'」成绩</li>'+
+        '<li>该次考试关联的作弊记录</li>'+
+      '</ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">建议先导出备份；通过后该成绩不再参与统计与排名。</div></div>','确认删除');
     if(!ok2)return;
   }
   if(type==='new'){
@@ -4215,18 +4368,18 @@ async function doScoreReview(recId,type,action){
     Object.assign(rec,reviewMeta(note));
   }else if(type==='edit'){
     const pe=rec.pendingEdit;
-    if(!pe) return toast('该申请已不存在','err');
+    if(!pe) return toast('💡提示：该申请已不存在或已被处理，请刷新后查看','err');
     if(action==='approve'){
       // 修改后考试名 / 日期若与其它记录冲突，则拒绝通过并提示
       const dup=DB.scores.find(r=>r.id!==rec.id&&r.status!=='rejected'&&
         r.studentId===rec.studentId&&r.exam===pe.exam&&r.date===pe.date);
-      if(dup) return toast('审核未通过：该学生「'+pe.exam+' '+pe.date+'」已有其它成绩记录','err');
+      if(dup) return toast('💡提示：审核未通过，该学生「'+pe.exam+' '+pe.date+'」已有其它成绩记录','err');
       Object.assign(rec,{exam:pe.exam,date:pe.date,scores:pe.scores,total:pe.total});
     }
     rec.pendingEdit=null;
     Object.assign(rec,reviewMeta(note));
   }else if(type==='delete'){
-    if(!rec.pendingDelete) return toast('该申请已不存在','err');
+    if(!rec.pendingDelete) return toast('💡提示：该申请已不存在或已被处理，请刷新后查看','err');
     if(action==='approve'){
       removeScoreRecord(rec);
       logAct('审核通过成绩删除',(s.name||'学生')+' · '+rec.exam+' · '+rec.date+(note?' ｜ 意见：'+note:''),'审核');
@@ -4252,9 +4405,9 @@ function renderScoreReviews(){
     ? '你是审核人：可「通过」或「驳回」班主任提交的成绩；通过后立即对学生端生效。'
     : '班主任只读：可查看自己提交事项的审核进度与驳回意见，已驳回的可重新提交。';
   const content=
-    '<div class="card"><h2>成绩审核 <span class="tag">待审核 '+items.length+' 项</span></h2>'+
-      '<div class="review-bar">⏳ 班主任提交的新增 / 修改 / 删除需经 <b>管理员</b> 或 <b>年级主任</b> 审核；'+
-      '未通过前学生端不显示待审分数，已有成绩会标注「成绩正在审核中」。</div>'+
+    '<div class="card"><h2>成绩审核 '+
+      '<span class="rule-badge" title="班主任提交的新增 / 修改 / 删除需经管理员或年级主任审核；未通过前学生端不显示待审分数，已有成绩会标注「成绩正在审核中」">ⓘ 审核规则</span> '+
+      '<span class="tag">待审核 '+items.length+' 项</span></h2>'+
       '<p class="hint">'+roleTip+'</p></div>'+
     '<div class="card"><h2>待审核事项 <span class="tag">共 '+items.length+' 项</span></h2>'+
       (items.length?items.map(reviewItemHtml).join(''):'<div class="empty">暂无待审核事项 ✅</div>')+'</div>'+
@@ -4294,7 +4447,11 @@ function renderScoreReviews(){
   });
   document.querySelectorAll('[data-rvdrop]').forEach(b=>b.onclick=async()=>{
     const r=DB.scores.find(x=>x.id===b.dataset.rvdrop); if(!r)return;
-    if(!await confirmDialog('放弃提交','确定放弃并删除这条被驳回的成绩提交吗？','确认放弃'))return;
+    if(!await confirmDialog('放弃提交',
+      '<div class="risk-box"><div class="risk-lead">本次操作会删除：</div>'+
+      '<ul class="risk-list"><li>这条被驳回的成绩提交</li></ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">如需保留，可关闭本弹窗后修改并重新提交。</div></div>','确认放弃'))return;
     removeScoreRecord(r); toast('已放弃提交','ok'); renderScoreReviews();
   });
 }
@@ -4471,9 +4628,9 @@ function renderAdminComments(){
   $('cm-add').onclick=()=>{
     const sid=val('cm-stu'),b=val('cm-batch'),text=$('cm-text').value.trim();
     const s=stuOf(sid);
-    if(!s) return $('cm-err').textContent='请选择学生';
-    if(!canWriteComment(s)) return $('cm-err').textContent='权限不足：不能给该学生写评语';
-    if(!text) return $('cm-err').textContent='评语内容不能为空';
+    if(!s) return $('cm-err').textContent='💡提示：请先选择学生，再继续操作';
+    if(!canWriteComment(s)) return $('cm-err').textContent='💡提示：不能给该学生写评语，请在本班或权限范围内选择';
+    if(!text) return $('cm-err').textContent='💡提示：评语内容不能为空，请填写后再保存';
     $('cm-err').textContent='';
     const [exam,date]=b?b.split('|'):['',''];
     DB.comments.push({id:uid(),studentId:s.id,authorId:session.id,authorName:session.name||session.username,
@@ -4483,8 +4640,12 @@ function renderAdminComments(){
   };
   document.querySelectorAll('[data-delcom]').forEach(b=>b.onclick=async()=>{
     const c=DB.comments.find(x=>x.id===b.dataset.delcom); if(!c)return;
-    if(c.authorId!==session.id&&session.role!=='admin') return toast('只能删除本人撰写的评语','err');
-    const ok=await confirmDialog('删除评语','确定删除这条评语吗？删除后学生端不再显示，操作不可恢复。','确认删除');
+    if(c.authorId!==session.id&&session.role!=='admin') return toast('💡提示：只能删除本人撰写的评语，请核对后重试','err');
+    const ok=await confirmDialog('删除评语',
+      '<div class="risk-box"><div class="risk-lead">本次操作会删除：</div>'+
+      '<ul class="risk-list"><li>这条评语（删除后学生端不再显示）</li></ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">成绩与学生账号不受影响。</div></div>','确认删除');
     if(!ok)return;
     DB.comments=DB.comments.filter(x=>x.id!==c.id); save('comments');
     toast('已删除评语','ok'); renderAdminComments();
@@ -4531,8 +4692,8 @@ function renderAnnouncements(){
 
   $('an-add').onclick=()=>{
     const t=val('an-title'),c=$('an-content').value.trim(),f=$('an-force').checked;
-    if(!t) return $('an-err').textContent='请输入公告标题';
-    if(!c) return $('an-err').textContent='请输入公告内容';
+    if(!t) return $('an-err').textContent='💡提示：请填写公告标题，建议简明扼要';
+    if(!c) return $('an-err').textContent='💡提示：请填写公告内容，便于接收者了解详情';
     $('an-err').textContent='';
     const now=Date.now();
     DB.announcements.push({id:uid(),title:t,content:c,force:f,
@@ -4552,7 +4713,7 @@ function renderAnnouncements(){
       onOk(root){
         const t=root.querySelector('#ae-title').value.trim();
         const c=root.querySelector('#ae-content').value.trim();
-        if(!t||!c){ root.querySelector('#ae-err').textContent='标题与内容均不能为空'; return false; }
+        if(!t||!c){ root.querySelector('#ae-err').textContent='💡提示：标题与内容均不能为空，请补充后再保存'; return false; }
         a.title=t; a.content=c; a.force=root.querySelector('#ae-force').checked;
         a.updatedAt=Date.now();   // 版本号变化 → 所有人重新变为未读
         save('announcements'); toast('公告已更新','ok'); renderAnnouncements(); return true;
@@ -4567,7 +4728,13 @@ function renderAnnouncements(){
   document.querySelectorAll('[data-andel]').forEach(b=>b.onclick=async()=>{
     const a=DB.announcements.find(x=>x.id===b.dataset.andel); if(!a)return;
     const ok=await confirmDialog('删除公告',
-      '确定删除公告 <b>'+esc(a.title)+'</b> 吗？'+(a.force?'该公告为强制展示，删除后不再弹出。':'')+'操作不可恢复。','确认删除');
+      '<div class="risk-box"><div class="risk-lead">本次操作会删除：</div>'+
+      '<ul class="risk-list">'+
+        '<li>公告 <b>'+esc(a.title)+'</b></li>'+
+        '<li>该公告的全部已读记录'+(a.force?'（强制展示公告，删除后不再弹出）':'')+'</li>'+
+      '</ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">建议先确认公告内容无需留存。</div></div>','确认删除');
     if(!ok)return;
     DB.announcements=DB.announcements.filter(x=>x.id!==a.id);
     Object.keys(DB.annRead).forEach(k=>{ if(k.endsWith('|'+a.id))delete DB.annRead[k]; });
@@ -4629,7 +4796,10 @@ function renderExamNotices(){
   document.querySelectorAll('[data-endel]').forEach(b=>b.onclick=async()=>{
     const n=DB.examNotices.find(x=>x.id===b.dataset.endel); if(!n)return;
     const ok=await confirmDialog('删除考试预告',
-      '确定删除 <b>'+esc(n.exam)+'（'+esc(n.date)+'）</b> 的考试预告吗？操作不可恢复。','确认删除');
+      '<div class="risk-box"><div class="risk-lead">本次操作会删除：</div>'+
+      '<ul class="risk-list"><li><b>'+esc(n.exam)+'（'+esc(n.date)+'）</b> 的考试预告</li></ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">成绩记录不受影响。</div></div>','确认删除');
     if(!ok)return;
     DB.examNotices=DB.examNotices.filter(x=>x.id!==n.id);
     save('examNotices'); toast('已删除考试预告','ok'); renderExamNotices();
@@ -4704,12 +4874,12 @@ function renderCheating(){
     $('ch-add').onclick=()=>{
       const sid=val('ch-stu'),exam=val('ch-exam'),date=val('ch-date'),reason=$('ch-reason').value.trim();
       const subjects=readCheatSubjects(document);
-      if(!sid) return $('ch-err').textContent='请选择学生';
-      if(!exam) return $('ch-err').textContent='请填写考试名称或选择考试批次';
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return $('ch-err').textContent='请选择考试日期';
-      if(!reason) return $('ch-err').textContent='请填写情况说明';
+      if(!sid) return $('ch-err').textContent='💡提示：请先选择学生，再继续操作';
+      if(!exam) return $('ch-err').textContent='💡提示：请填写考试名称或选择已有考试批次';
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return $('ch-err').textContent='💡提示：请选择考试日期，格式如 2026-12-04';
+      if(!reason) return $('ch-err').textContent='💡提示：请填写情况说明，便于复核时了解详情';
       const s=stuOf(sid);
-      if(!s||!visibleStudents().some(x=>x.id===sid)) return $('ch-err').textContent='权限不足：只能操作本班 / 权限内学生';
+      if(!s||!visibleStudents().some(x=>x.id===sid)) return $('ch-err').textContent='💡提示：权限不足，只能操作本班或权限内学生';
       $('ch-err').textContent='';
       const isAdmin=session.role==='admin';
       DB.cheating.push({id:uid(),studentId:sid,exam,date,reason,subjects,
@@ -4777,7 +4947,7 @@ function renderStudentCheating(){
     '<thead><tr><th>日期</th><th>考试</th><th>总分</th><th>违纪标注</th></tr></thead>'+
     '<tbody>'+examRows+'</tbody></table></div></div>'+
     '<div class="card"><h2>说明</h2><p class="hint">仅显示经管理员认定或年级主任接收确认的作弊记录；'+
-    '班主任提交的反馈在确认前不会显示。如有异议请联系班主任或年级主任核实。</p></div>'));
+    '班主任提交的反馈在确认前不会显示。如有异议，请联系班主任、年级主任提交复核。</p></div>'));
 }
 
 /* ================= 新增模块：消息通知 / 职称奖项 / 单科榜单 / 成绩查看申请 ================= */
@@ -4798,10 +4968,10 @@ function renderMessageSend(){
     '<div class="card"><h2>发送消息</h2>'+
       '<div class="grid g2">'+
         '<div class="field"><label>接收学生</label><select id="ms-target">'+opts+'</select></div>'+
-        '<div class="field"><label>消息标题</label><input id="ms-title" placeholder="请输入标题"></div>'+
+        '<div class="field"><label>消息标题</label><input id="ms-title" placeholder="请填写消息标题"></div>'+
       '</div>'+
       '<div class="field" style="margin-top:12px"><label>消息内容</label>'+
-        '<textarea class="inp" id="ms-content" placeholder="请输入消息内容"></textarea></div>'+
+        '<textarea class="inp" id="ms-content" placeholder="请填写消息内容"></textarea></div>'+
       '<div class="err" id="ms-err"></div>'+
       '<button class="btn primary" id="ms-send">发送消息</button></div>'+
     '<div class="card"><h2>已发送消息 <span class="tag">共 '+sent.length+' 条</span></h2>'+
@@ -4810,8 +4980,8 @@ function renderMessageSend(){
   mount(page('发送消息','首页 / 发送消息',content));
   $('ms-send').onclick=()=>{
     const target=val('ms-target'),t=val('ms-title'),c=$('ms-content').value.trim();
-    if(!target||!targets.length) return $('ms-err').textContent='暂无可发送的学生';
-    if(!t||!c) return $('ms-err').textContent='请填写标题与内容';
+    if(!target||!targets.length) return $('ms-err').textContent='💡提示：暂无可发送的学生，请先确认学生账号与管辖范围';
+    if(!t||!c) return $('ms-err').textContent='💡提示：请填写消息标题与内容后再发送';
     $('ms-err').textContent='';
     const recipients=target==='__all__'?targets.map(s=>s.id):[target];
     DB.messages.push({id:uid(),senderId:session.id,senderName:session.name||session.username,
@@ -4820,7 +4990,11 @@ function renderMessageSend(){
     save('messages'); toast('消息已发送给 '+recipients.length+' 名学生','ok'); renderMessageSend();
   };
   document.querySelectorAll('[data-msgdel]').forEach(b=>b.onclick=async()=>{
-    const ok=await confirmDialog('删除消息','确定删除该条已发送消息吗？学生端将不再显示，操作不可恢复。','确认删除');
+    const ok=await confirmDialog('删除消息',
+      '<div class="risk-box"><div class="risk-lead">本次操作会删除：</div>'+
+      '<ul class="risk-list"><li>这条已发送消息（学生端将不再显示）</li></ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">其它消息与学生账号不受影响。</div></div>','确认删除');
     if(!ok)return;
     DB.messages=DB.messages.filter(m=>m.id!==b.dataset.msgdel);
     save('messages'); toast('已删除消息','ok'); renderMessageSend();
@@ -4884,14 +5058,18 @@ function renderHonors(){
   const refresh=()=>{
     const s=stuOf(val('ho-stu'));
     const list=s?honorsOf(s):[];
-    $('ho-list').innerHTML='<h3>'+esc(s?s.name:'请选择学生')+' 的职称与奖项</h3>'+
+    $('ho-list').innerHTML='<h3>'+esc(s?s.name:'💡提示：请先选择学生，再继续操作')+' 的职称与奖项</h3>'+
       (list.length?'<div class="table-scroll"><table><thead><tr><th>职称</th><th>奖项</th><th>日期</th><th>操作</th></tr></thead><tbody>'+
         list.map(h=>'<tr><td>'+esc(h.title)+'</td><td>'+esc(h.award)+'</td><td>'+esc(h.date||'—')+'</td>'+
           '<td><button class="btn ghost sm" style="color:var(--danger)" data-hodel="'+esc(h.id)+'">删除</button></td></tr>').join('')+
         '</tbody></table></div>':'<div class="empty">暂无记录</div>');
     document.querySelectorAll('[data-hodel]').forEach(b=>b.onclick=async()=>{
-      const stu=stuOf(val('ho-stu')); if(!stu||!canEditHonors(stu))return toast('权限不足','err');
-      const ok=await confirmDialog('删除职称奖项','确定删除这条职称与奖项记录吗？操作不可恢复。','确认删除');
+      const stu=stuOf(val('ho-stu')); if(!stu||!canEditHonors(stu))return toast('💡提示：权限不足，请在本人权限范围内操作','err');
+      const ok=await confirmDialog('删除职称奖项',
+        '<div class="risk-box"><div class="risk-lead">本次操作会删除：</div>'+
+        '<ul class="risk-list"><li>这条职称与奖项记录</li></ul>'+
+        '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+        '<div class="risk-sub">学生账号与成绩不受影响。</div></div>','确认删除');
       if(!ok)return;
       stu.honors=honorsOf(stu).filter(h=>h.id!==b.dataset.hodel);
       save('students'); toast('已删除','ok'); refresh();
@@ -4900,9 +5078,9 @@ function renderHonors(){
   $('ho-stu').onchange=refresh; refresh();
   $('ho-add').onclick=()=>{
     const s=stuOf(val('ho-stu')),t=val('ho-title'),a=val('ho-award'),d=val('ho-date');
-    if(!s) return $('ho-err').textContent='请选择学生';
-    if(!canEditHonors(s)) return $('ho-err').textContent='权限不足：只能维护本班学生';
-    if(!t||!a) return $('ho-err').textContent='请填写职称与奖项';
+    if(!s) return $('ho-err').textContent='💡提示：请先选择学生，再继续操作';
+    if(!canEditHonors(s)) return $('ho-err').textContent='💡提示：权限不足，只能维护本班学生的职称与奖项';
+    if(!t||!a) return $('ho-err').textContent='💡提示：请填写职称与奖项名称后再添加';
     $('ho-err').textContent='';
     if(!Array.isArray(s.honors))s.honors=[];
     s.honors.push({id:uid(),title:t,award:a,date:d});
@@ -4997,7 +5175,7 @@ function renderRequests(){
   mount(page('成绩查看申请','首页 / 成绩查看申请',content));
   const saveAndRender=()=>{ save('gradeRequests'); renderRequests(); };
   document.querySelectorAll('[data-rqok]').forEach(b=>b.onclick=async()=>{
-    const q=DB.gradeRequests.find(x=>x.id===b.dataset.rqok); if(!q||!canReviewRequest(q))return toast('权限不足','err');
+    const q=DB.gradeRequests.find(x=>x.id===b.dataset.rqok); if(!q||!canReviewRequest(q))return toast('💡提示：权限不足，请在本人权限范围内操作','err');
     const ok=await confirmDialog('批准申请',
       '批准后 <b>'+esc((stuOf(q.studentId)||{}).name)+'</b> 可查看 <b>'+esc((stuOf(q.targetId)||{}).name)+
       '</b> 的考试成绩，确定批准吗？','确认批准');
@@ -5006,7 +5184,7 @@ function renderRequests(){
     saveAndRender(); toast('申请已批准','ok');
   });
   document.querySelectorAll('[data-rqno]').forEach(b=>b.onclick=()=>{
-    const q=DB.gradeRequests.find(x=>x.id===b.dataset.rqno); if(!q||!canReviewRequest(q))return toast('权限不足','err');
+    const q=DB.gradeRequests.find(x=>x.id===b.dataset.rqno); if(!q||!canReviewRequest(q))return toast('💡提示：权限不足，请在本人权限范围内操作','err');
     openModal({
       title:'拒绝申请',width:460,okText:'确认拒绝',
       body:'<div class="field"><label>拒绝理由（可选）</label><input id="rq-reply" placeholder="如：请当面说明用途"></div>',
@@ -5018,7 +5196,7 @@ function renderRequests(){
     });
   });
   document.querySelectorAll('[data-rqrevoke]').forEach(b=>b.onclick=async()=>{
-    const q=DB.gradeRequests.find(x=>x.id===b.dataset.rqrevoke); if(!q||!canReviewRequest(q))return toast('权限不足','err');
+    const q=DB.gradeRequests.find(x=>x.id===b.dataset.rqrevoke); if(!q||!canReviewRequest(q))return toast('💡提示：权限不足，请在本人权限范围内操作','err');
     const ok=await confirmDialog('撤销授权','撤销后申请人将不再能查看该同学成绩，确定撤销吗？','确认撤销');
     if(!ok)return;
     q.status='revoked';q.reviewedBy=session.id;q.reviewedAt=Date.now();q.reply='授权已撤销';
@@ -5056,13 +5234,13 @@ function renderStudentRequests(){
       '<th>回复</th><th>申请时间</th><th>操作</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'));
   $('sq-add').onclick=()=>{
     const targetId=val('sq-target'),reason=val('sq-reason');
-    if(!targetId) return $('sq-err').textContent='请选择本班同学';
-    if(!reason) return $('sq-err').textContent='请填写申请理由';
+    if(!targetId) return $('sq-err').textContent='💡提示：请选择本班需要查看的同学';
+    if(!reason) return $('sq-err').textContent='💡提示：请填写申请理由，便于班主任审批';
     const t=stuOf(targetId);
-    if(!t||classIdOf(t)!==classIdOf(me)) return $('sq-err').textContent='只能申请查看本班同学成绩';
+    if(!t||classIdOf(t)!==classIdOf(me)) return $('sq-err').textContent='💡提示：只能申请查看本班同学成绩，请重新选择';
     if(DB.gradeRequests.some(q=>q.studentId===session.id&&q.targetId===targetId&&
         ['pending','approved'].includes(q.status)))
-      return $('sq-err').textContent='该同学已有待审批或已批准的申请';
+      return $('sq-err').textContent='💡提示：该同学已有待审批或已批准的申请，可等待结果或查看已有授权';
     $('sq-err').textContent='';
     DB.gradeRequests.push({id:uid(),studentId:session.id,targetId,reason,status:'pending',
       createdAt:Date.now(),reviewedBy:null,reviewedAt:null,reply:''});
@@ -5072,7 +5250,7 @@ function renderStudentRequests(){
 }
 /** 已批准申请：只读查看本班同学成绩 */
 function openPeerScores(targetId){
-  if(!canViewPeer(session.id,targetId)) return toast('权限不足：该申请未获批准','err');
+  if(!canViewPeer(session.id,targetId)) return toast('💡提示：权限不足，该申请暂未获批准或已撤销','err');
   const t=stuOf(targetId)||{};
   const recs=effectiveScores().filter(r=>r.studentId===targetId)
     .sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
@@ -5112,7 +5290,7 @@ function renderAdminData(){
         '<button class="btn primary" id="d-xlsx-score">导出成绩表 Excel</button>'+
         '<button class="btn ghost" id="d-pdf-overview">导出存储概览 PDF</button>'+
       '</div></div>'+
-    '<div class="card"><h2 style="color:var(--danger)">危险操作</h2>'+
+    '<div class="card"><h2>清空与重置 <span class="tag">请谨慎操作</span></h2>'+
       '<p class="hint">一键清空将删除 <b>全部学生账号、成绩、评语、公告、考试预告、作弊记录、消息、查看申请、密码重置申请、年级班级与管理人员账号</b>，并退出登录；管理员账号、系统设置与系统日志（审计留痕）保留。此操作不可恢复，请先导出备份。</p>'+
       '<div style="margin-top:14px"><button class="btn danger" id="d-clear">一键清空本地数据</button></div>'+
     '</div>'+
@@ -5159,14 +5337,23 @@ function renderAdminData(){
   };
   $('d-clear').onclick=async()=>{
     const ok1=await confirmDialog('第 1 次确认 · 清空数据',
-      '将删除 <b>'+DB.students.length+'</b> 个学生账号、<b>'+DB.scores.length+'</b> 条成绩、<b>'+DB.comments.length+'</b> 条评语、<b>'+DB.announcements.length+'</b> 条公告、<b>'+DB.examNotices.length+'</b> 条考试预告、<b>'+DB.cheating.length+'</b> 条作弊记录、<b>'+DB.messages.length+'</b> 条消息、<b>'+DB.gradeRequests.length+'</b> 条查看申请、<b>'+DB.pwdResets.length+'</b> 条密码重置申请及全部年级班级与管理人员账号，并退出登录。系统日志保留用于审计。<br>该操作<b>不可恢复</b>，是否已导出备份？','我已备份，继续');
+      '<div class="risk-box"><div class="risk-lead">本次操作会清除以下数据：</div>'+
+      '<ul class="risk-list">'+
+        '<li><b>'+DB.students.length+'</b> 个学生账号、<b>'+DB.scores.length+'</b> 条成绩</li>'+
+        '<li><b>'+DB.comments.length+'</b> 条评语、<b>'+DB.announcements.length+'</b> 条公告</li>'+
+        '<li><b>'+DB.examNotices.length+'</b> 条考试预告、<b>'+DB.cheating.length+'</b> 条作弊记录</li>'+
+        '<li><b>'+DB.messages.length+'</b> 条消息、<b>'+DB.gradeRequests.length+'</b> 条查看申请</li>'+
+        '<li><b>'+DB.pwdResets.length+'</b> 条密码重置申请及全部年级 / 班级 / 管理人员账号</li>'+
+      '</ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">保留：管理员账号、系统设置与系统日志（审计留痕）。操作后会退出登录；建议先导出完整备份。</div></div>','我已备份，继续');
     if(!ok1)return;
     const ok2=await openModal({
       title:'第 2 次确认 · 输入文字',
-      body:'<p class="confirm-text">请输入 <b>清空</b> 两个字以确认执行。</p>'+
+      body:'<p class="confirm-text">请填写 <b>清空</b> 两个字以确认执行，避免误操作。</p>'+
         '<div class="field" style="margin-top:12px"><input id="clr" placeholder="在此输入：清空"></div><div class="err" id="clr-err"></div>',
       okText:'确认清空',width:420,
-      onOk(root){ if(root.querySelector('#clr').value.trim()!=='清空'){ root.querySelector('#clr-err').textContent='输入不正确，已取消清空'; return false; } return true; }
+      onOk(root){ if(root.querySelector('#clr').value.trim()!=='清空'){ root.querySelector('#clr-err').textContent='💡提示：输入不匹配，已取消清空，请输入「清空」两个字'; return false; } return true; }
     });
     if(!ok2)return;
     logAct('清空本地数据','管理员执行一键清空，日志保留用于审计','维护');
@@ -5236,7 +5423,7 @@ function renderPwdResets(){
 
   document.querySelectorAll('[data-prok]').forEach(b=>b.onclick=()=>{
     const q=DB.pwdResets.find(x=>x.id===b.dataset.prok);
-    if(!q||!canHandlePwdReset(q)) return toast('权限不足：该申请不在你的管辖范围','err');
+    if(!q||!canHandlePwdReset(q)) return toast('💡提示：权限不足，该申请不在你的管辖范围','err');
     const s=stuOf(q.studentId)||{};
     openModal({
       title:'重置密码 · '+(q.name||s.name||''),width:540,okText:'确认重置并生效',
@@ -5252,9 +5439,9 @@ function renderPwdResets(){
       onOpen(root){ root.querySelector('#pr-gen').onclick=()=>{ root.querySelector('#pr-new').value=genPassword(); }; },
       onOk(root){
         const np=root.querySelector('#pr-new').value.trim();
-        if(np.length<4){ root.querySelector('#pr-err').textContent='新密码至少 4 位'; return false; }
+        if(np.length<4){ root.querySelector('#pr-err').textContent='💡提示：密码不能少于 4 位，建议字母搭配数字'; return false; }
         const stu=stuOf(q.studentId);
-        if(!stu){ toast('该学生账号已被删除','err'); return true; }
+        if(!stu){ toast('💡提示：该学生账号已被删除，可与管理员确认后再处理','err'); return true; }
         const note=root.querySelector('#pr-note').value.trim();
         stu.password=np; save('students');
         q.status='approved';q.newPassword=np;q.note=note;q.seenAt=null;
@@ -5268,7 +5455,7 @@ function renderPwdResets(){
   });
   document.querySelectorAll('[data-prno]').forEach(b=>b.onclick=()=>{
     const q=DB.pwdResets.find(x=>x.id===b.dataset.prno);
-    if(!q||!canHandlePwdReset(q)) return toast('权限不足','err');
+    if(!q||!canHandlePwdReset(q)) return toast('💡提示：权限不足，请在本人权限范围内操作','err');
     openModal({
       title:'驳回密码重置申请',width:480,okText:'确认驳回',
       body:'<p class="hint">学生：'+esc(q.name||q.username)+'</p>'+
@@ -5277,7 +5464,7 @@ function renderPwdResets(){
         '<div class="err" id="pr-err"></div>',
       onOk(root){
         const note=root.querySelector('#pr-reason').value.trim();
-        if(!note){ root.querySelector('#pr-err').textContent='请填写驳回说明'; return false; }
+        if(!note){ root.querySelector('#pr-err').textContent='💡提示：请填写驳回说明，便于班主任了解原因并修改'; return false; }
         q.status='rejected';q.note=note;q.handledBy=session.id;
         q.handledName=session.name||session.username;
         q.handledTitle=session.title||ROLE_NAME[session.role]||'管理人员';q.handledAt=Date.now();
@@ -5340,9 +5527,9 @@ function renderStudentPwdReset(){
   };
   $('sp-save').onclick=()=>{
     const old=$('sp-old').value,np=$('sp-new').value,np2=$('sp-new2').value;
-    if(old!==me.password) return $('sp-err').textContent='当前密码不正确';
-    if(np.length<4) return $('sp-err').textContent='新密码至少 4 位';
-    if(np!==np2) return $('sp-err').textContent='两次输入的新密码不一致';
+    if(old!==me.password) return $('sp-err').textContent='💡提示：当前密码暂未匹配，请核对后重试';
+    if(np.length<4) return $('sp-err').textContent='💡提示：密码不能少于 4 位，建议字母搭配数字';
+    if(np!==np2) return $('sp-err').textContent='💡提示：两次输入的新密码不一致，请核对后重新输入';
     me.password=np; save('students');
     DB.pwdResets.filter(q=>q.studentId===session.id&&q.status==='approved'&&!q.seenAt)
       .forEach(q=>{ q.seenAt=Date.now(); });
@@ -5415,7 +5602,10 @@ function renderLogs(){
   };
   $('lg-clear').onclick=async()=>{
     const ok=await confirmDialog('清空系统日志',
-      '将删除全部 <b>'+DB.logs.length+'</b> 条操作日志（清空动作本身会保留一条审计记录），不可恢复。','确认清空');
+      '<div class="risk-box"><div class="risk-lead">本次操作会清除：</div>'+
+      '<ul class="risk-list"><li>全部 <b>'+DB.logs.length+'</b> 条操作日志</li></ul>'+
+      '<div class="risk-warn">⚠ 此操作不可恢复</div>'+
+      '<div class="risk-sub">清空动作本身会保留一条审计记录；建议先导出系统日志 JSON。</div></div>','确认清空');
     if(!ok)return;
     DB.logs=[]; flushLogs();
     logAct('清空系统日志','管理员清空全部操作日志','维护');
@@ -5605,7 +5795,7 @@ function renderBoardAccess(){
   });
   document.querySelectorAll('[data-ba-batch]').forEach(b=>b.onclick=async()=>{
     const h=val('ba-batch-hash'),act=b.dataset.baBatch;
-    if(!h) return toast('请选择板块','err');
+    if(!h) return toast('💡提示：请先选择一个功能板块','err');
     if(act==='closed'&&!await confirmDialog('批量关闭',
       '将为全部用户单独关闭「'+esc((BOARD_BY_HASH[h]||{}).name||h)+'」，请确认。','确认关闭'))return;
     users.forEach(u=>{
@@ -5637,7 +5827,10 @@ const BOARD_PRESETS={
 async function applyBoardPreset(key){
   const p=BOARD_PRESETS[key]; if(!p)return;
   const ok=await confirmDialog('套用预设 · '+p.name,
-    esc(p.desc)+'<br><b style="color:var(--danger)">将清空现有的全部开放设置并重建</b>，是否继续？','确认套用');
+    '<div class="risk-box"><div class="risk-lead">'+esc(p.name)+'</div>'+
+    '<div class="risk-sub" style="margin:6px 0">'+esc(p.desc)+'</div>'+
+    '<div class="risk-warn">⚠ 将清空现有的全部开放设置并重建，此操作不可恢复</div>'+
+    '<div class="risk-sub">确认无误后继续；可随时回到本页微调。</div></div>','确认套用');
   if(!ok)return;
   const ba=defaultBoardAccess();
   if(key!=='all'){
@@ -5779,8 +5972,8 @@ function renderMaintenance(){
   $('mt-save').onclick=()=>{
     const on=$('mt-on').checked,msg=val('mt-msg')||'系统正在维护，请稍后再试。';
     const endAt=on?fromLocalInput($('mt-end').value):null;
-    if(on&&endAt&&endAt<=Date.now()) return toast('自动关闭时间必须晚于当前时间','err');
-    if(on&&$('mt-end').value&&!endAt) return toast('自动关闭时间格式不正确','err');
+    if(on&&endAt&&endAt<=Date.now()) return toast('💡提示：自动关闭时间需晚于当前时间，请重新选择','err');
+    if(on&&$('mt-end').value&&!endAt) return toast('💡提示：自动关闭时间格式不正确，请按页面提示重新选择','err');
     const prev=DB.settings.maintenance;
     DB.settings.maintenance={enabled:on,message:msg,
       since:on?(prev.since||Date.now()):null,
@@ -5797,8 +5990,8 @@ function renderMaintenance(){
   };
   $('mt-addstu').onclick=()=>{
     const id=val('mt-stu');
-    if(!id) return toast('请选择学生','err');
-    const s=stuOf(id); if(!s) return toast('学生不存在','err');
+    if(!id) return toast('💡提示：请先选择学生，再继续操作','err');
+    const s=stuOf(id); if(!s) return toast('💡提示：暂未找到该学生，请重新选择','err');
     const dur=Number(val('mt-dur'))||30,expireAt=Date.now()+dur*60000;
     const arr=DB.settings.maintenance.allowedStudents||
       (DB.settings.maintenance.allowedStudents=[]);
@@ -5852,10 +6045,10 @@ function renderMaintenance(){
     const reader=new FileReader();
     reader.onload=async ev=>{
       let data;
-      try{ data=JSON.parse(ev.target.result); }catch(_){ return toast('文件不是有效的 JSON','err'); }
+      try{ data=JSON.parse(ev.target.result); }catch(_){ return toast('💡提示：文件不是有效的 JSON，请核对后选择本系统导出的备份文件','err'); }
       /* 【新增】版本 + 完整性校验，不兼容备份给出明确提示 */
       const chk=validateBackup(data);
-      if(!chk.ok){ $('mt-file-msg').innerHTML='<span style="color:var(--danger)">❌ '+esc(chk.msg)+'</span>';
+      if(!chk.ok){ $('mt-file-msg').innerHTML='<span style="color:var(--warn)">💡提示：'+esc(chk.msg)+'，请核对备份内容后重试</span>';
         toast(chk.msg,'err'); return; }
       $('mt-file-msg').innerHTML='✅ 校验通过：版本 v'+esc(String(chk.version))+
         ' ｜ 学生 '+(data.students||[]).length+' 人、成绩 '+(data.scores||[]).length+
@@ -5871,7 +6064,8 @@ function renderMaintenance(){
 /** 学生首页：维护期间被允许限时登录时的醒目提示（含可查看截止时间与剩余时间） */
 function limitedStudentBannerHtml(){
   const lim=limitedStudentSession(); if(!lim) return '';
-  return '<div class="review-bar" style="border-color:#f59e0b">⏳ <b>维护期间限时查看</b><br>'+
+  /*已优化提示文案：精简状态提示，去掉重复长说明*/
+  return '<div class="review-bar">⏳ <b>维护期间限时查看</b><br>'+
     '管理员已允许你在维护期间临时查看本人信息，可查看至 <b>'+
     esc(new Date(lim.expireAt).toLocaleString())+'</b>（<span data-maint-cd>'+
     esc(maintRemainText())+'</span>）。<br>到达时限后将自动退出并无法继续登录，请提前做好记录。</div>';
@@ -5943,10 +6137,10 @@ function renderStudentHome(){
         cheatHit.map(c=>'<b>'+esc(cheatSubjectsText(c))+'</b>').join('、')+
         '<br><span style="font-weight:500">'+
         cheatHit.map(c=>esc(c.reason||'—')+'（'+cheatSourceText(c)+'）').join('；')+'</span></div>':'';
-    return '<div class="exam-card"'+(cheatHit.length?' style="border-color:var(--danger);border-width:2px"':'')+'>'+
+    return '<div class="exam-card"'+(cheatHit.length?' style="border-left:3px solid var(--danger)"':'')+'>'+
       '<div class="exam-head"><div><span class="t">'+esc(r.exam)+'</span> <span class="d">'+esc(r.date)+'</span></div>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-          (hasPendingChange(r)?'<span class="badge pending">⏳ 成绩正在审核中</span>':'')+
+          (hasPendingChange(r)?'<span class="badge pending">⏳ 审核中 · 暂显示原成绩</span>':'')+
           (cheatHit.length?'<span class="badge cheat">⚠ 作弊记录</span>':'')+
           '<span class="badge admin">总分 '+fmtNum(r.total)+'</span></div></div>'+
       '<div class="exam-body">'+scoreReviewBarHtml(r)+(cheatHit.length?cheatHtml:'')+
@@ -6059,7 +6253,7 @@ function openImportStudents(){
     onOpen(root){ root.querySelector('#imp-tpl').onclick=()=>{ root.querySelector('#imp').value=tpl; }; },
     onOk(root){
       const text=root.querySelector('#imp').value;
-      if(!text.trim()){ toast('请先粘贴内容','err'); return false; }
+      if(!text.trim()){ toast('💡提示：请先粘贴要导入的文本内容','err'); return false; }
       result=parseImportStudents(text); renderAdminStudents(); return true;
     }
   }).then(ok=>{ if(ok&&result)showImportResult('学生账号导入结果',result.added,result.errors); });
@@ -6111,7 +6305,7 @@ function openImportScores(){
     onOpen(root){ root.querySelector('#imp-tpl').onclick=()=>{ root.querySelector('#imp').value=tpl; }; },
     onOk(root){
       const text=root.querySelector('#imp').value;
-      if(!text.trim()){ toast('请先粘贴内容','err'); return false; }
+      if(!text.trim()){ toast('💡提示：请先粘贴要导入的文本内容','err'); return false; }
       result=parseImportScores(text); renderAdminScores(); return true;
     }
   }).then(ok=>{ if(ok&&result)showImportResult('成绩导入结果',result.added,result.errors); });
@@ -6123,13 +6317,13 @@ function parseImportScores(text){
     if(/^(#|\/\/)/.test(line))return;
     const p=line.split(/[,，\t]/).map(s=>s.trim());
     if(i===0&&p[0]==='学生用户名')return;
-    if(p.length<12){ errors.push('第'+(i+1)+'行：需要 12 列'); return; }
+    if(p.length<12){ errors.push('第'+(i+1)+'行：至少需要 12 列，请核对列数'); return; }
     const stu=DB.students.find(s=>s.username===p[0]);
-    if(!stu){ errors.push('第'+(i+1)+'行：找不到学生 '+p[0]); return; }
+    if(!stu){ errors.push('第'+(i+1)+'行：暂未找到学生 '+p[0]); return; }
     if(!canEditStudent(stu)){ errors.push('第'+(i+1)+'行：权限不足，'+stu.name+' 不在可管理范围'); return; }
     const exam=p[1],date=p[2];
     if(!exam){ errors.push('第'+(i+1)+'行：考试名称为空'); return; }
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ errors.push('第'+(i+1)+'行：日期需为 YYYY-MM-DD'); return; }
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ errors.push('第'+(i+1)+'行：日期需为 YYYY-MM-DD，请核对后重试'); return; }
     const scores={};let bad=false;
     SUBJECTS.forEach((sub,k)=>{
       const r=parseScore(p[3+k],sub);
